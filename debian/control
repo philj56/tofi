@@ -1,0 +1,19 @@
+Source: tofi
+Section: desktop
+Priority: optional
+Maintainer: Vítězslav Dvořák <info@vitexsoftware.cz>
+Build-Depends: debhelper-compat (= 13),  meson, scdoc, wayland-protocols
+Standards-Version: 4.5.1
+Homepage: https://github.com/philj56/tofi
+Rules-Requires-Root: no
+Vcs-Git: git@github.com:Vitexus/tofi.git
+Vcs-Browser: https://github.com/Vitexus/tofi
+
+Package: tofi
+Architecture: any
+Multi-Arch: foreign
+Depends: ${misc:Depends}, ${shlibs:Depends}, libfreetype-dev, libcairo2-dev, libpango1.0-dev, libwayland-dev, libxkbcommon-dev
+Description: Tiny dynamic menu for Wayland
+ An extremely fast and simple dmenu / rofi replacement for 
+ wlroots-based Wayland compositors such as Sway.
+ The aim is to do just what I want it to as quick as possible.

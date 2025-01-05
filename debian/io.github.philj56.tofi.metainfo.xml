@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.philj56.tofi</id>
+  
+  <name>Tofi</name>
+  <summary> Tiny dynamic menu for Wayland </summary>
+  
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  
+  <description>
+    <p>
+      An extremely fast and simple dmenu / rofi replacement for wlroots-based Wayland compositors such as Sway.
+    </p>
+    <p>
+      The aim is to do just what I want it to as quick as possible.
+    </p>
+    <p>
+      When configured correctly, tofi can get on screen within a single frame.
+    </p>
+  </description>
+  
+  <launchable type="desktop-id">io.github.philj56.tofi.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://github.com/philj56/tofi/raw/master/screenshot_fullscreen.png</image>
+    </screenshot>
+    <screenshot>
+      <image>https://github.com/philj56/tofi/raw/master/screenshot_default.png</image>
+    </screenshot>
+    <screenshot>
+      <image>https://github.com/philj56/tofi/raw/master/screenshot_dos.png</image>
+    </screenshot>
+  </screenshots>
+</component>
+

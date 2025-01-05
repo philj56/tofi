@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+
+Name=Tofi
+Comment= Tiny dynamic menu for Wayland 
+Categories=Utility;Accessibility;
+
+Icon=tofi
+Exec=tofi-run
+Terminal=false
+
