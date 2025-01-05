@@ -62,3 +62,8 @@ tags
 # Project specific files
 build/
 .cache
+/debian/.debhelper/
+/debian/tofi/
+/debian/debhelper-build-stamp
+/debian/tofi.substvars
+/debian/files

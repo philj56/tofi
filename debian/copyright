@@ -1,0 +1,123 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: tofi
+Upstream-Contact: <preferred name and address to reach the upstream project>
+Source: <url://example.com>
+#
+# Please double check copyright with the licensecheck(1) command.
+
+Files:     .github/workflows/build-test.yml
+           .gitignore
+           CHANGELOG.md
+           README.md
+           completions/tofi
+           doc/config
+           doc/scd2gfm.sh
+           doc/tofi.1.md
+           doc/tofi.1.scd
+           doc/tofi.5.md
+           doc/tofi.5.scd
+           meson.build
+           meson_options.txt
+           screenshot_dark_paper.png
+           screenshot_default.png
+           screenshot_dmenu.png
+           screenshot_dos.png
+           screenshot_fullscreen.png
+           screenshot_soy_milk.png
+           src/clipboard.c
+           src/clipboard.h
+           src/color.c
+           src/color.h
+           src/compgen.c
+           src/compgen.h
+           src/config.c
+           src/config.h
+           src/desktop_vec.c
+           src/desktop_vec.h
+           src/drun.c
+           src/drun.h
+           src/entry.c
+           src/entry.h
+           src/entry_backend/harfbuzz.c
+           src/entry_backend/harfbuzz.h
+           src/entry_backend/pango.c
+           src/entry_backend/pango.h
+           src/history.c
+           src/history.h
+           src/input.c
+           src/input.h
+           src/lock.c
+           src/lock.h
+           src/log.c
+           src/log.h
+           src/main.c
+           src/main_compgen.c
+           src/matching.c
+           src/matching.h
+           src/mkdirp.c
+           src/mkdirp.h
+           src/scale.c
+           src/scale.h
+           src/shm.c
+           src/shm.h
+           src/string_vec.c
+           src/string_vec.h
+           src/surface.c
+           src/surface.h
+           src/tofi.h
+           src/unicode.c
+           src/unicode.h
+           src/xmalloc.c
+           src/xmalloc.h
+           test/config.c
+           test/meson.build
+           test/tap.c
+           test/tap.h
+           test/utf8.c
+           themes/dark-paper
+           themes/dmenu
+           themes/dos
+           themes/fullscreen
+           themes/soy-milk
+Copyright: __NO_COPYRIGHT_NOR_LICENSE__
+License:   __NO_COPYRIGHT_NOR_LICENSE__
+
+Files:     src/nelem.h
+Copyright: 2021 Philip Jones
+License:   __UNKNOWN__
+ Licensed under the MIT License.
+ See either the LICENSE file, or:
+ .
+ https://opensource.org/licenses/MIT
+
+#----------------------------------------------------------------------------
+# xml and html files (skipped):
+#         startup_performance.svg
+#         protocols/wlr-layer-shell-unstable-v1.xml
+#         protocols/fractional-scale-v1.xml
+
+#----------------------------------------------------------------------------
+# Files marked as NO_LICENSE_TEXT_FOUND may be covered by the following
+# license/copyright files.
+
+#----------------------------------------------------------------------------
+# License file: LICENSE
+ Copyright (C) 2021-2022 Philip Jones
+ .
+ Permission is hereby granted, free of charge, to any person obtaining a copy of
+ this software and associated documentation files (the "Software"), to deal in
+ the Software without restriction, including without limitation the rights to
+ use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+ of the Software, and to permit persons to whom the Software is furnished to do
+ so, subject to the following conditions:
+ .
+ The above copyright notice and this permission notice shall be included in all
+ copies or substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ SOFTWARE.

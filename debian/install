@@ -1,0 +1,8 @@
+
+# You must remove unused comment lines for the released package.
+
+
+debian/io.github.philj56.tofi.metainfo.xml /usr/share/metainfo/
+debian/io.github.philj56.tofi.desktop      /usr/share/applications/
+debian/tofi.svg				   /usr/share/icons/hicolor/scalable/apps/
+
