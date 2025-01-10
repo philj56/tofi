@@ -155,6 +155,14 @@ options.
 >
 > Default: true
 
+**drun-print-desktop**=*true\|false*
+
+> If true, print the path to the selected .desktop file.
+> Otherwise, print the Exec line of the .desktop file.
+> This option has no effect if *drun-launch* is set to true.
+> 
+> Default: false
+
 **late-keyboard-init**=*true\|false*
 
 > Delay keyboard initialisation until after the first draw to screen.

@@ -142,6 +142,13 @@ options.
 
 	Default: true
 
+*drun-print-desktop*=_true|false_
+	If true, print the path to the selected .desktop file.
+	Otherwise, print the Exec line of the .desktop file.
+	This option has no effect if *drun-launch* is set to true.
+
+	Default: false
+
 *late-keyboard-init*=_true|false_
 	Delay keyboard initialisation until after the first draw to screen.
 	This option is experimental, and will cause tofi to miss keypresses

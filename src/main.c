@@ -920,6 +920,7 @@ const struct option long_options[] = {
 	{"physical-keybindings", required_argument, NULL, 0},
 	{"drun-launch", required_argument, NULL, 0},
 	{"drun-print-exec", required_argument, NULL, 0},
+	{"drun-print-desktop", required_argument, NULL, 0},
 	{"terminal", required_argument, NULL, 0},
 	{"hint-font", required_argument, NULL, 0},
 	{"multi-instance", required_argument, NULL, 0},
@@ -1036,6 +1037,9 @@ static bool do_submit(struct tofi *tofi)
 		char *path = app->path;
 		if (tofi->drun_launch) {
 			drun_launch(path);
+		} else if (tofi->drun_print_desktop) {
+			fputs(path, stdout);
+			fputc('\n', stdout);
 		} else {
 			drun_print(path, tofi->default_terminal);
 		}
