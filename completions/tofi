@@ -85,6 +85,7 @@ _tofi()
 		--hidden-character
 		--physical-keybindings
 		--drun-launch
+		--drun-print-desktop
 		--terminal
 		--hint-font
 		--late-keyboard-init

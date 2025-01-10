@@ -99,6 +99,7 @@ struct tofi {
 	bool late_keyboard_init;
 	bool drun_launch;
 	bool drun_print_exec;
+	bool drun_print_desktop;
 	bool require_match;
 	bool auto_accept_single;
 	bool print_index;
