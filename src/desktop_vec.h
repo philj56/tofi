@@ -2,6 +2,7 @@
 #define DESKTOP_VEC_H
 
 #include "matching.h"
+#include "tofi.h"
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -34,7 +35,7 @@ void desktop_vec_add_file(struct desktop_vec *desktop, const char *id,
 void desktop_vec_sort(struct desktop_vec *restrict vec);
 struct desktop_entry *desktop_vec_find_sorted(struct desktop_vec *restrict vec,
                                               const char *name);
-struct string_ref_vec desktop_vec_filter(bool module_math, bool module_search,
+struct string_ref_vec desktop_vec_filter(struct tofi *tofi,
                                          const struct desktop_vec *restrict vec,
                                          const char *restrict substr,
                                          enum matching_algorithm algorithm);

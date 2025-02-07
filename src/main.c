@@ -5,6 +5,7 @@
 #include "input.h"
 #include "lock.h"
 #include "log.h"
+#include "modules.h"
 #include "nelem.h"
 #include "scale.h"
 #include "shm.h"
@@ -787,42 +788,6 @@ static void parse_args(struct tofi *tofi, int argc, char *argv[]) {
     log_error("Unexpected non-option argument '%s'.\n", argv[optind]);
     usage(true);
     exit(EXIT_FAILURE);
-  }
-}
-
-bool math_result(char *suggestion) {
-  // notification
-
-  char notfy[128] = "notify-send \"Math Result\" \"";
-  strncat(notfy, suggestion, sizeof(notfy) - 1);
-  strncat(notfy, "\"", sizeof(notfy) - 1);
-  system(notfy);
-  // copy
-  char copy[128] = "wl-copy \"";
-  strncat(copy, suggestion, sizeof(suggestion) - 1);
-  strncat(copy, "\"", sizeof(notfy) - 1);
-  system(copy);
-
-  return true;
-}
-bool module_search_run(char *suggestion) {
-  char command[128] = "firefox --search \"";
-  strncat(command, suggestion, sizeof(command) - 1);
-  strncat(command, "\"", sizeof(command) - 1);
-  system(command);
-  return true;
-}
-bool execute_module(char *suggestion) {
-  char prefix = suggestion[0];
-  memmove(suggestion, suggestion + 1, strlen(suggestion));
-  switch (prefix) {
-  case '=':
-    return math_result(suggestion);
-  case '?':
-    return module_search_run(suggestion);
-  // add more modules
-  default:
-    return false;
   }
 }
 

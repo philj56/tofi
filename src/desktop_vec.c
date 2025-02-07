@@ -3,6 +3,7 @@
 #include "matching.h"
 #include "modules.h"
 #include "string_vec.h"
+#include "tofi"
 #include "unicode.h"
 #include "xmalloc.h"
 #include <glib.h>
@@ -146,42 +147,7 @@ struct desktop_entry *desktop_vec_find_sorted(struct desktop_vec *restrict vec,
   return bsearch(&tmp, vec->buf, vec->count, sizeof(vec->buf[0]), cmpdesktopp);
 }
 
-char do_math(const char *restrict query, struct string_ref_vec *filt) {
-  char result[128] = "qalc -t -m 1000  \"";
-  result[sizeof(result) - 1] = '\0'; // Ensure null termination
-  strncat(result, query, sizeof(result) - 1);
-  strncat(result, "\"", sizeof(result) - 1);
-  // execute command
-  FILE *fp = popen(result, "r");
-  // extract String from FILE
-  fgets(result, 50, fp);
-  pclose(fp);
-  // print result
-  if (result != NULL) {
-    // printf(result);
-    char math_result[128] = "=";
-    strncat(math_result, result, sizeof(math_result) - 1);
-    math_result[strlen(math_result) - 1] = '\0';
-    string_ref_vec_add(filt, utf8_normalize(math_result));
-  }
-}
-char do_search(const char *restrict query, struct string_ref_vec *filt) {
-  char search[128] = "?";
-  strncat(search, query, sizeof(search) - 1);
-  string_ref_vec_add(filt, utf8_normalize(search));
-}
-
-void add_module_suggestions(bool module_math, bool module_search,
-                            const char *restrict query,
-                            struct string_ref_vec *filt) {
-  if (module_math)
-    do_math(query, filt);
-  if (module_search)
-    do_search(query, filt);
-  // add more modules
-}
-
-struct string_ref_vec desktop_vec_filter(bool module_math, bool module_search,
+struct string_ref_vec desktop_vec_filter(struct tofi *tofi,
                                          const struct desktop_vec *restrict vec,
                                          const char *restrict substr,
                                          enum matching_algorithm algorithm) {
@@ -215,7 +181,7 @@ struct string_ref_vec desktop_vec_filter(bool module_math, bool module_search,
   qsort(filt.buf, filt.count, sizeof(filt.buf[0]), cmpscorep);
   // use input to calculate if no match is found
   if (filt.count == 0) {
-    add_module_suggestions(module_math, module_search, substr, &filt);
+    add_module_suggestions(tofi, substr, &filt);
   }
   return filt;
 }

@@ -1,10 +1,10 @@
 #ifndef MODULES_H
 #define MODULES_H
 
-// char do_math(const char *restrict query, struct string_ref_vec filt);
-// bool math_result(char *suggestion);
-// bool execute_module(char *suggestion);
-// void add_moudle_suggestions(const char *restrict query, struct string_ref_vec
-// filt);
+#include "tofi.h"
 
-#endif /* MODULES_H */
+bool execute_module(char *suggestion);
+void add_module_suggestions(struct tofi *tofi, const char *restrict query,
+                            struct string_ref_vec *filt);
+
+#endif /* MKDIRP_H */
