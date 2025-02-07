@@ -792,7 +792,7 @@ static void parse_args(struct tofi *tofi, int argc, char *argv[]) {
 
 bool math_result(char *suggestion) {
   // notification
-  memmove(suggestion, suggestion + 1, strlen(suggestion));
+
   char notfy[128] = "notify-send \"Math Result\" \"";
   strncat(notfy, suggestion, sizeof(notfy) - 1);
   strncat(notfy, "\"", sizeof(notfy) - 1);
@@ -805,10 +805,21 @@ bool math_result(char *suggestion) {
 
   return true;
 }
+bool module_search_run(char *suggestion) {
+  char command[128] = "firefox --search \"";
+  strncat(command, suggestion, sizeof(command) - 1);
+  strncat(command, "\"", sizeof(command) - 1);
+  system(command);
+  return true;
+}
 bool execute_module(char *suggestion) {
-  switch (suggestion[0]) {
+  char prefix = suggestion[0];
+  memmove(suggestion, suggestion + 1, strlen(suggestion));
+  switch (prefix) {
   case '=':
     return math_result(suggestion);
+  case '?':
+    return module_search_run(suggestion);
   // add more modules
   default:
     return false;

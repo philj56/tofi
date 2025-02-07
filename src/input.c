@@ -181,9 +181,9 @@ void add_character(struct tofi *tofi, xkb_keycode_t keycode) {
     entry->input_utf8_length += len;
 
     if (entry->mode == TOFI_MODE_DRUN) {
-      struct string_ref_vec results =
-          desktop_vec_filter(tofi->module_math, &entry->apps, entry->input_utf8,
-                             tofi->matching_algorithm);
+      struct string_ref_vec results = desktop_vec_filter(
+          tofi->module_math, tofi->module_search, &entry->apps,
+          entry->input_utf8, tofi->matching_algorithm);
       string_ref_vec_destroy(&entry->results);
       entry->results = results;
     } else {
@@ -222,8 +222,8 @@ void input_refresh_results(struct tofi *tofi) {
   string_ref_vec_destroy(&entry->results);
   if (entry->mode == TOFI_MODE_DRUN) {
     entry->results =
-        desktop_vec_filter(tofi->module_math, &entry->apps, entry->input_utf8,
-                           tofi->matching_algorithm);
+        desktop_vec_filter(tofi->module_math, tofi->module_search, &entry->apps,
+                           entry->input_utf8, tofi->matching_algorithm);
   } else {
     entry->results = string_ref_vec_filter(&entry->commands, entry->input_utf8,
                                            tofi->matching_algorithm);

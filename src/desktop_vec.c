@@ -161,18 +161,27 @@ char do_math(const char *restrict query, struct string_ref_vec *filt) {
     // printf(result);
     char math_result[128] = "=";
     strncat(math_result, result, sizeof(math_result) - 1);
+    math_result[strlen(math_result) - 1] = '\0';
     string_ref_vec_add(filt, utf8_normalize(math_result));
   }
 }
+char do_search(const char *restrict query, struct string_ref_vec *filt) {
+  char search[128] = "?";
+  strncat(search, query, sizeof(search) - 1);
+  string_ref_vec_add(filt, utf8_normalize(search));
+}
 
-void add_module_suggestions(bool module_math, const char *restrict query,
+void add_module_suggestions(bool module_math, bool module_search,
+                            const char *restrict query,
                             struct string_ref_vec *filt) {
   if (module_math)
     do_math(query, filt);
+  if (module_search)
+    do_search(query, filt);
   // add more modules
 }
 
-struct string_ref_vec desktop_vec_filter(bool module_math,
+struct string_ref_vec desktop_vec_filter(bool module_math, bool module_search,
                                          const struct desktop_vec *restrict vec,
                                          const char *restrict substr,
                                          enum matching_algorithm algorithm) {
@@ -206,7 +215,7 @@ struct string_ref_vec desktop_vec_filter(bool module_math,
   qsort(filt.buf, filt.count, sizeof(filt.buf[0]), cmpscorep);
   // use input to calculate if no match is found
   if (filt.count == 0) {
-    add_module_suggestions(module_math, substr, &filt);
+    add_module_suggestions(module_math, module_search, substr, &filt);
   }
   return filt;
 }
