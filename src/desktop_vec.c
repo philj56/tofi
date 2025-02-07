@@ -1,6 +1,7 @@
 #include "desktop_vec.h"
 #include "log.h"
 #include "matching.h"
+#include "modules.h"
 #include "string_vec.h"
 #include "unicode.h"
 #include "xmalloc.h"
@@ -11,7 +12,6 @@
 #include <stdlib.h> // incluced String for qalc
 #include <string.h>
 #include <wayland-client-protocol.h>
-#include "modules.h"
 
 static bool match_current_desktop(char *const *desktop_list, gsize length);
 
@@ -146,7 +146,34 @@ struct desktop_entry *desktop_vec_find_sorted(struct desktop_vec *restrict vec,
   return bsearch(&tmp, vec->buf, vec->count, sizeof(vec->buf[0]), cmpdesktopp);
 }
 
-struct string_ref_vec desktop_vec_filter(const struct desktop_vec *restrict vec,
+char do_math(const char *restrict query, struct string_ref_vec *filt) {
+  char result[128] = "qalc -t -m 1000  \"";
+  result[sizeof(result) - 1] = '\0'; // Ensure null termination
+  strncat(result, query, sizeof(result) - 1);
+  strncat(result, "\"", sizeof(result) - 1);
+  // execute command
+  FILE *fp = popen(result, "r");
+  // extract String from FILE
+  fgets(result, 50, fp);
+  pclose(fp);
+  // print result
+  if (result != NULL) {
+    // printf(result);
+    char math_result[128] = "=";
+    strncat(math_result, result, sizeof(math_result) - 1);
+    string_ref_vec_add(filt, utf8_normalize(math_result));
+  }
+}
+
+void add_module_suggestions(bool module_math, const char *restrict query,
+                            struct string_ref_vec *filt) {
+  if (module_math)
+    do_math(query, filt);
+  // add more modules
+}
+
+struct string_ref_vec desktop_vec_filter(bool module_math,
+                                         const struct desktop_vec *restrict vec,
                                          const char *restrict substr,
                                          enum matching_algorithm algorithm) {
   struct string_ref_vec filt = string_ref_vec_create();
@@ -179,7 +206,7 @@ struct string_ref_vec desktop_vec_filter(const struct desktop_vec *restrict vec,
   qsort(filt.buf, filt.count, sizeof(filt.buf[0]), cmpscorep);
   // use input to calculate if no match is found
   if (filt.count == 0) {
-    add_moudle_suggestions(substr, filt);
+    add_module_suggestions(module_math, substr, &filt);
   }
   return filt;
 }
