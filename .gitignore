@@ -64,3 +64,13 @@ build/
 .cache
 
 .vscode/
+
+src/compile_commands.json
+src/build.ninja
+src/meson-info/intro-buildsystem_files.json
+src/meson-info/intro-install_plan.json
+src/meson-info/intro-installed.json
+src/meson-info/intro-targets.json
+src/meson-info/intro-tests.json
+src/meson-info/meson-info.json
+src/meson-logs/meson-log.txt
