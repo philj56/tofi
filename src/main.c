@@ -820,7 +820,7 @@ static bool do_submit(struct tofi *tofi) {
       }
     }
     if (app == NULL) {
-      if (execute_module(res))
+      if (execute_module(res, entry->input_utf8))
         return true;
       log_error("Couldn't find application file! This shouldn't happen.\n");
       return false;
