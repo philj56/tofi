@@ -3,7 +3,6 @@
 #include "matching.h"
 #include "modules.h"
 #include "string_vec.h"
-#include "tofi"
 #include "unicode.h"
 #include "xmalloc.h"
 #include <glib.h>
