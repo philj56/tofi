@@ -97,7 +97,8 @@ void input_handle_keypress(struct tofi *tofi, xkb_keycode_t keycode)
 		return;
 	} else if (key == KEY_ENTER
 			|| key == KEY_KPENTER
-			|| (key == KEY_M && ctrl)) {
+			|| (key == KEY_M && ctrl)
+			|| (key == KEY_Y && ctrl)) {
 		tofi->submit = true;
 		return;
 	}
@@ -162,6 +163,8 @@ static uint32_t keysym_to_key(xkb_keysym_t sym)
 			return KEY_KPENTER;
 		case XKB_KEY_m:
 			return KEY_M;
+		case XKB_KEY_y:
+			return KEY_Y;
 	}
 	return (uint32_t)-1;
 }
