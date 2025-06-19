@@ -11,7 +11,8 @@
 
 static uint32_t keysym_to_key(xkb_keysym_t sym);
 static void add_character(struct tofi *tofi, xkb_keycode_t keycode);
-static void delete_character(struct tofi *tofi);
+static void delete_prev_character(struct tofi *tofi);
+static void delete_next_character(struct tofi *tofi);
 static void delete_word(struct tofi *tofi);
 static void clear_input(struct tofi *tofi);
 static void paste(struct tofi *tofi);
@@ -25,10 +26,6 @@ static void reset_selection(struct tofi *tofi);
 
 void input_handle_keypress(struct tofi *tofi, xkb_keycode_t keycode)
 {
-	if (tofi->xkb_state == NULL) {
-		return;
-	}
-
 	bool ctrl = xkb_state_mod_name_is_active(
 			tofi->xkb_state,
 			XKB_MOD_NAME_CTRL,
@@ -41,6 +38,14 @@ void input_handle_keypress(struct tofi *tofi, xkb_keycode_t keycode)
 			tofi->xkb_state,
 			XKB_MOD_NAME_SHIFT,
 			XKB_STATE_MODS_EFFECTIVE);
+
+	if (tofi->xkb_state == NULL) {
+		return;
+	}
+	// Ignore "-char to prevent escaping the commands used for math and search
+	if (11 == keycode && shift) {
+		return;
+	}
 
 	uint32_t ch = xkb_state_key_get_utf32(tofi->xkb_state, keycode);
 
@@ -64,7 +69,9 @@ void input_handle_keypress(struct tofi *tofi, xkb_keycode_t keycode)
 		delete_word(tofi);
 	} else if (key == KEY_BACKSPACE
 			|| (key == KEY_H && ctrl)) {
-		delete_character(tofi);
+		delete_prev_character(tofi);
+	} else if (key == KEY_DELETE) {
+		delete_next_character(tofi);
 	} else if (key == KEY_U && ctrl) {
 		clear_input(tofi);
 	} else if (key == KEY_V && ctrl) {
@@ -114,6 +121,8 @@ static uint32_t keysym_to_key(xkb_keysym_t sym)
 	switch (sym) {
 		case XKB_KEY_BackSpace:
 			return KEY_BACKSPACE;
+		case XKB_KEY_Delete:
+			return KEY_DELETE;
 		case XKB_KEY_w:
 			return KEY_W;
 		case XKB_KEY_u:
@@ -198,7 +207,7 @@ void add_character(struct tofi *tofi, xkb_keycode_t keycode)
 		entry->input_utf8_length += len;
 
 		if (entry->mode == TOFI_MODE_DRUN) {
-			struct string_ref_vec results = desktop_vec_filter(&entry->apps, entry->input_utf8, tofi->matching_algorithm);
+			struct string_ref_vec results = desktop_vec_filter(tofi, &entry->apps, entry->input_utf8, tofi->matching_algorithm);
 			string_ref_vec_destroy(&entry->results);
 			entry->results = results;
 		} else {
@@ -236,7 +245,7 @@ void input_refresh_results(struct tofi *tofi)
 	entry->input_utf8_length = bytes_written;
 	string_ref_vec_destroy(&entry->results);
 	if (entry->mode == TOFI_MODE_DRUN) {
-		entry->results = desktop_vec_filter(&entry->apps, entry->input_utf8, tofi->matching_algorithm);
+		entry->results = desktop_vec_filter(tofi, &entry->apps, entry->input_utf8, tofi->matching_algorithm);
 	} else {
 		entry->results = string_ref_vec_filter(&entry->commands, entry->input_utf8, tofi->matching_algorithm);
 	}
@@ -244,7 +253,7 @@ void input_refresh_results(struct tofi *tofi)
 	reset_selection(tofi);
 }
 
-void delete_character(struct tofi *tofi)
+void delete_prev_character(struct tofi *tofi)
 {
 	struct entry *entry = &tofi->window.entry;
 
@@ -264,6 +273,33 @@ void delete_character(struct tofi *tofi)
 			entry->input_utf32[i] = entry->input_utf32[i + 1];
 		}
 		entry->cursor_position--;
+		entry->input_utf32_length--;
+		entry->input_utf32[entry->input_utf32_length] = U'\0';
+	}
+
+	input_refresh_results(tofi);
+}
+
+void delete_next_character(struct tofi *tofi) 
+{
+	struct entry *entry = &tofi->window.entry;
+
+	if (entry->input_utf32_length == 0) {
+		/* No input to delete. */
+		return;
+	}
+
+	if (entry->cursor_position == entry->input_utf32_length) {
+		return;
+	} else if (entry->cursor_position == entry->input_utf32_length) {
+		// entry->cursor_position--;
+		entry->input_utf32_length++;
+		entry->input_utf32[entry->input_utf32_length] = U'\0';
+	} else {
+		for (size_t i = entry->cursor_position + 1; i < entry->input_utf32_length - 1; i++) {
+			entry->input_utf32[i] = entry->input_utf32[i + 1];
+		}
+		// entry->cursor_position--;
 		entry->input_utf32_length--;
 		entry->input_utf32[entry->input_utf32_length] = U'\0';
 	}

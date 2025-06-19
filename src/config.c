@@ -766,6 +766,20 @@ bool parse_option(struct tofi *tofi, const char *filename, size_t lineno, const 
 		if (!err) {
 			tofi->use_scale = val;
 		}
+    } else if (strcasecmp(option, "module-math") == 0) {
+        bool val = parse_bool(filename, lineno, value, &err);
+        if (!err) {
+        tofi->modules.math.enabled = val;
+        }
+    } else if (strcasecmp(option, "module-search") == 0) {
+        bool val = parse_bool(filename, lineno, value, &err);
+        if (!err) {
+            tofi->modules.search.enabled = val;
+        }
+	} else if (strcasecmp(option, "module-search-browser") == 0) {
+        snprintf(tofi->modules.search.browser, N_ELEM(tofi->modules.search.browser), "%s", value);
+	} else if (strcasecmp(option, "module-search-engine") == 0) {
+        snprintf(tofi->modules.search.engine, N_ELEM(tofi->modules.search.engine), "%s", value);
 	} else {
 		PARSE_ERROR(filename, lineno, "Unknown option \"%s\"\n", option);
 		err = true;

@@ -104,6 +104,16 @@ struct tofi {
 	bool print_index;
 	bool multiple_instance;
 	bool physical_keybindings;
+    struct {
+        struct {
+            bool enabled
+        } math;
+        struct {
+            bool enabled;
+            char browser[128];
+            char engine[128];
+        } search;
+    } modules;
 	char target_output_name[MAX_OUTPUT_NAME_LEN];
 	char default_terminal[MAX_TERMINAL_NAME_LEN];
 	char history_file[MAX_HISTORY_FILE_NAME_LEN];
