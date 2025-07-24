@@ -38,6 +38,15 @@ sudo pacman -S freetype2 harfbuzz cairo pango wayland libxkbcommon
 sudo pacman -S meson scdoc wayland-protocols
 ```
 
+#### For Alpine Linux:
+```sh
+# Runtime dependencies
+doas apk add freetype harfbuzz cairo pango wayland libxkbcommon
+
+# Build-time dependencies
+doas apk add meson scdoc wayland-protocols musl-fts-dev pango-dev
+```
+
 #### For Fedora
 ```sh
 # Runtime dependencies
