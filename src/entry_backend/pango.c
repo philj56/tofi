@@ -222,10 +222,8 @@ static void render_input(
 	cairo_restore(cr);
 }
 
-void entry_backend_pango_init(struct entry *entry, uint32_t *width, uint32_t *height)
+void entry_backend_pango_init(struct entry *entry, cairo_t *cr, uint32_t *width, uint32_t *height)
 {
-	cairo_t *cr = entry->cairo[0].cr;
-
 	/* Setup Pango. */
 	log_debug("Creating Pango context.\n");
 	PangoContext *context = pango_cairo_create_context(cr);
@@ -287,7 +285,9 @@ void entry_backend_pango_init(struct entry *entry, uint32_t *width, uint32_t *he
 void entry_backend_pango_destroy(struct entry *entry)
 {
 	g_object_unref(entry->pango.layout);
+	entry->pango.layout = NULL;
 	g_object_unref(entry->pango.context);
+	entry->pango.context = NULL;
 }
 
 static bool size_overflows(struct entry *entry, uint32_t width, uint32_t height)

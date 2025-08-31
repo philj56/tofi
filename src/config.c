@@ -703,6 +703,11 @@ bool parse_option(struct tofi *tofi, const char *filename, size_t lineno, const 
 		if (!err) {
 			tofi->require_match = val;
 		}
+	} else if (strcasecmp(option, "min-height") == 0) {
+		bool val = parse_bool(filename, lineno, value, &err);
+		if (!err) {
+			tofi->min_height = val;
+		}
 	} else if (strcasecmp(option, "auto-accept-single") == 0) {
 		bool val = parse_bool(filename, lineno, value, &err);
 		if (!err) {
@@ -853,11 +858,22 @@ void config_fixup_values(struct tofi *tofi)
 			tofi->window.height,
 			tofi->output_height,
 			tofi->window.height_is_percent);
+
 	if (tofi->window.width_is_percent || !tofi->use_scale) {
 		tofi->window.width = scale_apply_inverse(tofi->window.width, scale);
 	}
 	if (tofi->window.height_is_percent || !tofi->use_scale) {
 		tofi->window.height = scale_apply_inverse(tofi->window.height, scale);
+	}
+
+	if (tofi->min_height && tofi->window.entry.font_height_actual > 0) {
+		tofi->window.height =
+			(tofi->window.entry.font_height_actual + tofi->window.entry.result_spacing)
+			* (1 + tofi->window.entry.num_results)
+			+ tofi->window.entry.padding_top
+			+ tofi->window.entry.padding_bottom
+			+ tofi->window.entry.border_width * 2
+			+ tofi->window.entry.outline_width * 4;
 	}
 
 	/* Don't attempt percentage handling if exclusive_zone is set to -1. */
