@@ -106,6 +106,7 @@ struct entry {
 	uint32_t last_num_results_drawn;
 	int32_t result_spacing;
 	uint32_t font_size;
+	uint32_t font_height_actual;
 	char font_name[MAX_FONT_NAME_LENGTH];
 	char font_features[MAX_FONT_FEATURES_LENGTH];
 	char font_variations[MAX_FONT_VARIATIONS_LENGTH];
@@ -140,6 +141,7 @@ struct entry {
 	struct text_theme selection_theme;
 };
 
+void entry_early(struct entry *entry, uint32_t fractional_scale_numerator);
 void entry_init(struct entry *entry, uint8_t *restrict buffer, uint32_t width, uint32_t height, uint32_t fractional_scale_numerator);
 void entry_destroy(struct entry *entry);
 void entry_update(struct entry *entry);

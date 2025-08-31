@@ -44,6 +44,43 @@ static void apply_text_theme_fallback(struct text_theme *theme, const struct tex
 	}
 }
 
+void entry_early(struct entry *entry, uint32_t fractional_scale_numerator)
+{
+	if (access(entry->font_name, R_OK) != 0) {
+		/*
+		 * We've been given a font name rather than path,
+		 * so fallback to Pango
+		 */
+		entry->use_pango = true;
+	}
+
+	if (!entry->use_pango) {
+		// TODO
+		return;
+	}
+
+	double scale = fractional_scale_numerator / 120.;
+	uint8_t *buffer = malloc(0x1000);
+	cairo_surface_t *surface = cairo_image_surface_create_for_data(buffer, CAIRO_FORMAT_ARGB32, 1, 1, 1 * sizeof(uint32_t));
+	cairo_surface_set_device_scale(surface, scale, scale);
+
+	cairo_t *cr = cairo_create(surface);
+	entry_backend_pango_init(entry, cr, NULL, NULL);
+
+	const char *text = "Test";
+	pango_layout_set_text(entry->pango.layout, text, -1);
+	pango_cairo_update_layout(cr, entry->pango.layout);
+
+	PangoRectangle ink_rect;
+	PangoRectangle logical_rect;
+	pango_layout_get_pixel_extents(entry->pango.layout, &ink_rect, &logical_rect);
+	entry->font_height_actual = logical_rect.height;
+
+	entry_backend_pango_destroy(entry);
+	free(buffer);
+	cairo_destroy(cr);
+}
+
 void entry_init(struct entry *entry, uint8_t *restrict buffer, uint32_t width, uint32_t height, uint32_t fractional_scale_numerator)
 {
 	double scale = fractional_scale_numerator / 120.;
@@ -171,15 +208,8 @@ void entry_init(struct entry *entry, uint8_t *restrict buffer, uint32_t width, u
 	}
 
 	/* Setup the backend. */
-	if (access(entry->font_name, R_OK) != 0) {
-		/*
-		 * We've been given a font name rather than path,
-		 * so fallback to Pango
-		 */
-		entry->use_pango = true;
-	}
 	if (entry->use_pango) {
-		entry_backend_pango_init(entry, &width, &height);
+		entry_backend_pango_init(entry, entry->cairo[0].cr, &width, &height);
 	} else {
 		entry_backend_harfbuzz_init(entry, &width, &height);
 	}

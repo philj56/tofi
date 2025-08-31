@@ -913,6 +913,7 @@ const struct option long_options[] = {
 	{"fuzzy-match", required_argument, NULL, 0},
 	{"matching-algorithm", required_argument, NULL, 0},
 	{"require-match", required_argument, NULL, 0},
+	{"min-height", required_argument, NULL, 0},
 	{"auto-accept-single", required_argument, NULL, 0},
 	{"print-index", required_argument, NULL, 0},
 	{"hide-input", required_argument, NULL, 0},
@@ -1441,6 +1442,8 @@ int main(int argc, char *argv[])
 		log_unindent();
 		log_debug("Selected output %s.\n", el->name);
 	}
+
+	entry_early(&tofi.window.entry, tofi.window.scale);
 
 	/*
 	 * We can now scale values and calculate any percentages, as we know

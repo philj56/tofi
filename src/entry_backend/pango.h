@@ -10,7 +10,7 @@ struct entry_backend_pango {
 	PangoLayout *layout;
 };
 
-void entry_backend_pango_init(struct entry *entry, uint32_t *width, uint32_t *height);
+void entry_backend_pango_init(struct entry *entry, cairo_t *cr, uint32_t *width, uint32_t *height);
 void entry_backend_pango_destroy(struct entry *entry);
 void entry_backend_pango_update(struct entry *entry);
 
