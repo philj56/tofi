@@ -4,6 +4,7 @@
 #include <unistd.h>
 #include "input.h"
 #include "log.h"
+#include "matching.h"
 #include "nelem.h"
 #include "tofi.h"
 #include "unicode.h"
@@ -11,7 +12,8 @@
 
 static uint32_t keysym_to_key(xkb_keysym_t sym);
 static void add_character(struct tofi *tofi, xkb_keycode_t keycode);
-static void delete_character(struct tofi *tofi);
+static void delete_prev_character(struct tofi *tofi);
+static void delete_next_character(struct tofi *tofi);
 static void delete_word(struct tofi *tofi);
 static void clear_input(struct tofi *tofi);
 static void paste(struct tofi *tofi);
@@ -22,6 +24,7 @@ static void select_next_page(struct tofi *tofi);
 static void next_cursor_or_result(struct tofi *tofi);
 static void previous_cursor_or_result(struct tofi *tofi);
 static void reset_selection(struct tofi *tofi);
+static void autocomplete_selection(struct tofi *tofi);
 
 void input_handle_keypress(struct tofi *tofi, xkb_keycode_t keycode)
 {
@@ -37,10 +40,10 @@ void input_handle_keypress(struct tofi *tofi, xkb_keycode_t keycode)
 			tofi->xkb_state,
 			XKB_MOD_NAME_ALT,
 			XKB_STATE_MODS_EFFECTIVE);
-	bool shift = xkb_state_mod_name_is_active(
-			tofi->xkb_state,
-			XKB_MOD_NAME_SHIFT,
-			XKB_STATE_MODS_EFFECTIVE);
+	// bool shift = xkb_state_mod_name_is_active(
+	// 		tofi->xkb_state,
+	// 		XKB_MOD_NAME_SHIFT,
+	// 		XKB_STATE_MODS_EFFECTIVE);
 
 	uint32_t ch = xkb_state_key_get_utf32(tofi->xkb_state, keycode);
 
@@ -64,7 +67,10 @@ void input_handle_keypress(struct tofi *tofi, xkb_keycode_t keycode)
 		delete_word(tofi);
 	} else if (key == KEY_BACKSPACE
 			|| (key == KEY_H && ctrl)) {
-		delete_character(tofi);
+		delete_prev_character(tofi);
+	} else if (key == KEY_DELETE
+			|| (key == KEY_L && ctrl)) {
+		delete_next_character(tofi);
 	} else if (key == KEY_U && ctrl) {
 		clear_input(tofi);
 	} else if (key == KEY_V && ctrl) {
@@ -75,16 +81,16 @@ void input_handle_keypress(struct tofi *tofi, xkb_keycode_t keycode)
 		next_cursor_or_result(tofi);
 	} else if (key == KEY_UP
 			|| key == KEY_LEFT
-			|| (key == KEY_TAB && shift)
 			|| (key == KEY_H && alt)
 			|| ((key == KEY_K || key == KEY_P || key == KEY_B) && (ctrl || alt))) {
 		select_previous_result(tofi);
 	} else if (key == KEY_DOWN
 			|| key == KEY_RIGHT
-			|| key == KEY_TAB
 			|| (key == KEY_L && alt)
 			|| ((key == KEY_J || key == KEY_N || key == KEY_F) && (ctrl || alt))) {
 		select_next_result(tofi);
+	} else if (key == KEY_TAB) {
+		autocomplete_selection(tofi);
 	} else if (key == KEY_HOME) {
 		reset_selection(tofi);
 	} else if (key == KEY_PAGEUP) {
@@ -114,6 +120,8 @@ static uint32_t keysym_to_key(xkb_keysym_t sym)
 	switch (sym) {
 		case XKB_KEY_BackSpace:
 			return KEY_BACKSPACE;
+		case XKB_KEY_Delete:
+			return KEY_DELETE;
 		case XKB_KEY_w:
 			return KEY_W;
 		case XKB_KEY_u:
@@ -201,6 +209,10 @@ void add_character(struct tofi *tofi, xkb_keycode_t keycode)
 			struct string_ref_vec results = desktop_vec_filter(&entry->apps, entry->input_utf8, tofi->matching_algorithm);
 			string_ref_vec_destroy(&entry->results);
 			entry->results = results;
+		} else if (entry->mode == TOFI_MODE_RUN) {
+			struct string_ref_vec tmp = entry->results;
+			entry->results = string_ref_vec_filter(&entry->results, entry->input_utf8, MATCHING_ALGORITHM_COMMAND);
+			string_ref_vec_destroy(&tmp);
 		} else {
 			struct string_ref_vec tmp = entry->results;
 			entry->results = string_ref_vec_filter(&entry->results, entry->input_utf8, tofi->matching_algorithm);
@@ -244,7 +256,7 @@ void input_refresh_results(struct tofi *tofi)
 	reset_selection(tofi);
 }
 
-void delete_character(struct tofi *tofi)
+void delete_prev_character(struct tofi *tofi)
 {
 	struct entry *entry = &tofi->window.entry;
 
@@ -264,6 +276,28 @@ void delete_character(struct tofi *tofi)
 			entry->input_utf32[i] = entry->input_utf32[i + 1];
 		}
 		entry->cursor_position--;
+		entry->input_utf32_length--;
+		entry->input_utf32[entry->input_utf32_length] = U'\0';
+	}
+
+	input_refresh_results(tofi);
+}
+
+void delete_next_character(struct tofi *tofi) 
+{
+	struct entry *entry = &tofi->window.entry;
+
+	if (entry->input_utf32_length == 0) {
+		/* No input to delete. */
+		return;
+	}
+
+	if (entry->cursor_position == entry->input_utf32_length) {
+		return;
+	} else {
+		for (size_t i = entry->cursor_position + 1; i < entry->input_utf32_length - 1; i++) {
+			entry->input_utf32[i] = entry->input_utf32[i + 1];
+		}
 		entry->input_utf32_length--;
 		entry->input_utf32[entry->input_utf32_length] = U'\0';
 	}
@@ -419,4 +453,51 @@ void select_next_page(struct tofi *tofi)
 	}
 	entry->selection = 0;
 	entry->last_num_results_drawn = entry->num_results_drawn;
+}
+
+void autocomplete_selection(struct tofi *tofi)
+{
+	struct entry *entry = &tofi->window.entry;
+	if (entry->results.count == 0) {
+		return;
+	}
+
+	uint32_t index = entry->first_result + entry->selection;
+	if (index >= entry->results.count) {
+		return;
+	}
+
+	const char *str = entry->results.buf[index].string;
+	if (!str) {
+		return;
+	}
+
+	entry->cursor_position = 0;
+	entry->input_utf32_length = 0;
+	entry->input_utf32[0] = U'\0';
+
+	size_t len = strnlen(str, sizeof(entry->input_utf8) - 1);
+	memcpy(entry->input_utf8, str, len);
+	entry->input_utf8[len] = '\0';
+	entry->input_utf8_length = len;
+
+	size_t i = 0;
+	size_t i32len = 0;
+	char tmp[4];
+	while (i < len && i32len < N_ELEM(entry->input_utf32) - 1) {
+		uint32_t cp = utf8_to_utf32(&str[i]);
+
+		entry->input_utf32[i32len++] = cp;
+
+		int nbytes = utf32_to_utf8(cp, tmp);
+		if (nbytes <= 0) break;
+
+		i += nbytes;
+	}
+
+	entry->input_utf32[i32len] = U'\0';
+	entry->input_utf32_length = i32len;
+	entry->cursor_position = i32len;
+
+	input_refresh_results(tofi);
 }
