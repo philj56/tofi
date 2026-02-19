@@ -349,6 +349,11 @@ void select_previous_result(struct tofi *tofi)
 	} else if (entry->first_result > 0) {
 		entry->selection = entry->first_result - 1;
 		entry->first_result = 0;
+	} else if (entry->results.count > 0) {
+		uint32_t last_page = (entry->results.count - 1) / nsel * nsel;
+		entry->first_result = last_page;
+		entry->selection = entry->results.count - 1 - last_page;
+		entry->last_num_results_drawn = entry->num_results_drawn;
 	}
 }
 
