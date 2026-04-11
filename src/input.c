@@ -349,6 +349,10 @@ void select_previous_result(struct tofi *tofi)
 	} else if (entry->first_result > 0) {
 		entry->selection = entry->first_result - 1;
 		entry->first_result = 0;
+	} else if (entry->wrap) {
+		/* Wrap around to the last entry. */
+		entry->first_result = entry->results.count - nsel;
+		entry->selection = nsel - 1;
 	}
 }
 
@@ -363,7 +367,12 @@ void select_next_result(struct tofi *tofi)
 		entry->selection -= nsel;
 		if (entry->results.count > 0) {
 			entry->first_result += nsel;
-			entry->first_result %= entry->results.count;
+			if (entry->wrap) {
+				entry->first_result %= entry->results.count;
+			} else if (entry->first_result >= entry->results.count) {
+				entry->first_result -= nsel;
+				entry->selection = nsel - 1;
+			}
 		} else {
 			entry->first_result = 0;
 		}

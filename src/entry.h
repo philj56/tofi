@@ -98,6 +98,7 @@ struct entry {
 	/* Options */
 	enum tofi_mode mode;
 	bool horizontal;
+	bool wrap;
 	bool hide_input;
 	char hidden_character_utf8[6];
 	uint8_t hidden_character_utf8_length;

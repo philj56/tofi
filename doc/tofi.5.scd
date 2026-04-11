@@ -96,6 +96,12 @@ options.
 
 	Default: false
 
+*wrap*=_true|false_
+	If true, wrap around the result list when navigating past the first
+	or last entry.
+
+	Default: false
+
 *hide-input*=_true|false_
 	If true, typed input will be hidden, and what is displayed (if
 	anything) is determined by the *hidden-character* option.
