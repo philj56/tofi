@@ -915,6 +915,7 @@ const struct option long_options[] = {
 	{"require-match", required_argument, NULL, 0},
 	{"auto-accept-single", required_argument, NULL, 0},
 	{"print-index", required_argument, NULL, 0},
+	{"wrap", required_argument, NULL, 0},
 	{"hide-input", required_argument, NULL, 0},
 	{"hidden-character", required_argument, NULL, 0},
 	{"physical-keybindings", required_argument, NULL, 0},
