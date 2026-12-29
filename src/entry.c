@@ -189,8 +189,8 @@ void entry_init(
 	 */
 	const struct text_theme default_theme = {
 		.foreground_color = entry->foreground_color,
-		.background_color = (struct color) { .a = 0 },
-		.padding = (struct directional) { 0 },
+		.background_color = {},
+		.padding = {},
 		.background_corner_radius = 0,
 	};
 

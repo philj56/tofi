@@ -1168,7 +1168,7 @@ struct directional parse_directional(
 	}
 	free(tmp);
 
-	struct directional ret = { 0 };
+	struct directional ret = {};
 	if (err && *err) {
 		return ret;
 	}
