@@ -1,16 +1,14 @@
+#include "surface.h"
+#include "log.h"
+#include "shm.h"
 #include <string.h>
 #include <sys/mman.h>
 #include <unistd.h>
-#include "log.h"
-#include "shm.h"
-#include "surface.h"
 
 #undef MAX
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
-void surface_init(
-		struct surface *surface,
-		struct wl_shm *wl_shm)
+void surface_init(struct surface *surface, struct wl_shm *wl_shm)
 {
 	const int height = surface->height;
 	const int width = surface->width;
@@ -20,18 +18,15 @@ void surface_init(
 	surface->stride = stride;
 
 	/* Double-buffered pool, so allocate space for two windows */
-	surface->shm_pool_size =
-		height
-		* stride
-		* 2;
+	surface->shm_pool_size = height * stride * 2;
 	surface->shm_pool_fd = shm_allocate_file(surface->shm_pool_size);
 	surface->shm_pool_data = mmap(
-			NULL,
-			surface->shm_pool_size,
-			PROT_READ | PROT_WRITE,
-			MAP_SHARED,
-			surface->shm_pool_fd,
-			0);
+		NULL,
+		surface->shm_pool_size,
+		PROT_READ | PROT_WRITE,
+		MAP_SHARED,
+		surface->shm_pool_fd,
+		0);
 #ifdef __linux__
 	/*
 	 * On linux, ask for Transparent HugePages if available and our
@@ -47,23 +42,20 @@ void surface_init(
 	}
 #endif
 	surface->wl_shm_pool = wl_shm_create_pool(
-			wl_shm,
-			surface->shm_pool_fd,
-			surface->shm_pool_size);
+		wl_shm, surface->shm_pool_fd, surface->shm_pool_size);
 
 	for (int i = 0; i < 2; i++) {
 		int offset = height * stride * i;
 		surface->buffers[i] = wl_shm_pool_create_buffer(
-				surface->wl_shm_pool,
-				offset,
-				width,
-				height,
-				stride,
-				WL_SHM_FORMAT_ARGB8888);
+			surface->wl_shm_pool,
+			offset,
+			width,
+			height,
+			stride,
+			WL_SHM_FORMAT_ARGB8888);
 	}
 
-	log_debug("Created shm file with size %d KiB.\n",
-			surface->shm_pool_size / 1024);
+	log_debug("Created shm file with size %d KiB.\n", surface->shm_pool_size / 1024);
 }
 
 void surface_destroy(struct surface *surface)

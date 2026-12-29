@@ -1,8 +1,8 @@
+#include "color.h"
+#include "log.h"
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
-#include "color.h"
-#include "log.h"
 
 struct color hex_to_color(const char *hex)
 {
@@ -16,11 +16,11 @@ struct color hex_to_color(const char *hex)
 
 	errno = 0;
 	if (len == 3) {
-		char str[] = {
+		char str[] = { /* clang-format off */
 			hex[0], hex[0],
 			hex[1], hex[1],
 			hex[2], hex[2],
-			'\0'};
+			'\0'}; /* clang-format on */
 		char *endptr;
 		tmp = strtoll(str, &endptr, 16);
 		if (errno || *endptr != '\0' || tmp < 0) {
@@ -30,12 +30,12 @@ struct color hex_to_color(const char *hex)
 		val <<= 8;
 		val |= 0xFFu;
 	} else if (len == 4) {
-		char str[] = {
+		char str[] = { /* clang-format off */
 			hex[0], hex[0],
 			hex[1], hex[1],
 			hex[2], hex[2],
 			hex[3], hex[3],
-			'\0'};
+			'\0'}; /* clang-format on */
 		char *endptr;
 		tmp = strtoll(str, &endptr, 16);
 		if (errno || *endptr != '\0' || tmp < 0) {
@@ -65,7 +65,7 @@ struct color hex_to_color(const char *hex)
 	return (struct color) {
 		.r = (float)((val & 0xFF000000u) >> 24) / 255.0f,
 		.g = (float)((val & 0x00FF0000u) >> 16) / 255.0f,
-		.b = (float)((val & 0x0000FF00u) >> 8)  / 255.0f,
-		.a = (float)((val & 0x000000FFu) >> 0)  / 255.0f,
+		.b = (float)((val & 0x0000FF00u) >> 8) / 255.0f,
+		.a = (float)((val & 0x000000FFu) >> 0) / 255.0f,
 	};
 }

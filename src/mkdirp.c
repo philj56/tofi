@@ -1,10 +1,10 @@
+#include "mkdirp.h"
+#include "log.h"
+#include "xmalloc.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <string.h>
 #include <sys/stat.h>
-#include "log.h"
-#include "mkdirp.h"
-#include "xmalloc.h"
 
 bool mkdirp(const char *path)
 {
@@ -25,9 +25,7 @@ bool mkdirp(const char *path)
 		*cursor = '\0';
 		log_debug("Creating directory %s\n", tmp);
 		if (mkdir(tmp, 0700) != 0 && errno != EEXIST) {
-			log_error(
-					"Error creating file path: %s.\n",
-					strerror(errno));
+			log_error("Error creating file path: %s.\n", strerror(errno));
 			free(tmp);
 			return false;
 		}

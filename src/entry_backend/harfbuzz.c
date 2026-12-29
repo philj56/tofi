@@ -1,22 +1,24 @@
-#include <cairo/cairo.h>
-#include <harfbuzz/hb-ft.h>
-#include <harfbuzz/hb-ot.h>
-#include <math.h>
 #include "harfbuzz.h"
 #include "../entry.h"
 #include "../log.h"
 #include "../nelem.h"
 #include "../unicode.h"
 #include "../xmalloc.h"
+#include <cairo/cairo.h>
+#include <harfbuzz/hb-ft.h>
+#include <harfbuzz/hb-ot.h>
+#include <math.h>
 
 /*
  * FreeType is normally compiled without error strings, so we have to do this
  * funky macro trick to get them. See <freetype/fterrors.h> for more details.
  */
+/* clang-format off */
 #undef FTERRORS_H_
 #define FT_ERRORDEF( e, v, s )  { e, s },
 #define FT_ERROR_START_LIST     {
 #define FT_ERROR_END_LIST       { 0, NULL } };
+/* clang-format on */
 
 const struct {
 	int err_code;
@@ -31,7 +33,7 @@ const struct {
 #undef MIN
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-static void rounded_rectangle(cairo_t *cr, uint32_t width, uint32_t height, uint32_t r)
+	static void rounded_rectangle(cairo_t * cr, uint32_t width, uint32_t height, uint32_t r)
 {
 	cairo_new_path(cr);
 
@@ -83,7 +85,8 @@ static void setup_hb_buffer(hb_buffer_t *buffer)
  * Render a hb_buffer with Cairo, and return the extents of the rendered text
  * in Cairo units.
  */
-static cairo_text_extents_t render_hb_buffer(cairo_t *cr, hb_font_extents_t *font_extents, hb_buffer_t *buffer, double scale)
+static cairo_text_extents_t render_hb_buffer(
+	cairo_t *cr, hb_font_extents_t *font_extents, hb_buffer_t *buffer, double scale)
 {
 	cairo_save(cr);
 
@@ -100,7 +103,7 @@ static cairo_text_extents_t render_hb_buffer(cairo_t *cr, hb_font_extents_t *fon
 
 	double x = 0;
 	double y = 0;
-	for (unsigned int i=0; i < glyph_count; i++) {
+	for (unsigned int i = 0; i < glyph_count; i++) {
 		/*
 		 * The coordinates returned by HarfBuzz are in 26.6 fixed-point
 		 * format, so we divide by 64.0 (2^6) to get floats.
@@ -137,9 +140,7 @@ static cairo_text_extents_t render_hb_buffer(cairo_t *cr, hb_font_extents_t *fon
  * returning the extents of the rendered text in Cairo units.
  */
 static cairo_text_extents_t render_text(
-		cairo_t *cr,
-		struct entry_backend_harfbuzz *hb,
-		const char *text)
+	cairo_t *cr, struct entry_backend_harfbuzz *hb, const char *text)
 {
 	hb_buffer_clear_contents(hb->hb_buffer);
 	setup_hb_buffer(hb->hb_buffer);
@@ -153,10 +154,10 @@ static cairo_text_extents_t render_text(
  * extents.
  */
 static void render_text_background(
-		cairo_t *cr,
-		struct entry *entry,
-		cairo_text_extents_t extents,
-		const struct text_theme *theme)
+	cairo_t *cr,
+	struct entry *entry,
+	cairo_text_extents_t extents,
+	const struct text_theme *theme)
 {
 	struct directional padding = theme->padding;
 	cairo_font_extents_t font_extents = entry->harfbuzz.cairo_font_extents;
@@ -194,30 +195,22 @@ static void render_text_background(
 	cairo_save(cr);
 	struct color color = theme->background_color;
 	cairo_set_source_rgba(cr, color.r, color.g, color.b, color.a);
-	cairo_translate(
-			cr,
-			-padding_left + extents.x_bearing,
-			-padding_top);
+	cairo_translate(cr, -padding_left + extents.x_bearing, -padding_top);
 	rounded_rectangle(
-			cr,
-			ceil(extents.width + padding_left + padding_right),
-			ceil(font_extents.height + padding_top + padding_bottom),
-			theme->background_corner_radius
-			);
+		cr,
+		ceil(extents.width + padding_left + padding_right),
+		ceil(font_extents.height + padding_top + padding_bottom),
+		theme->background_corner_radius);
 	cairo_fill(cr);
 	cairo_restore(cr);
 }
-
 
 /*
  * Render some text with an optional background box, using settings from the
  * given theme.
  */
 static cairo_text_extents_t render_text_themed(
-		cairo_t *cr,
-		struct entry *entry,
-		const char *text,
-		const struct text_theme *theme)
+	cairo_t *cr, struct entry *entry, const char *text, const struct text_theme *theme)
 {
 	struct entry_backend_harfbuzz *hb = &entry->harfbuzz;
 
@@ -262,13 +255,13 @@ static cairo_text_extents_t render_text_themed(
  * text again to draw the highlighted character in a different colour.
  */
 static cairo_text_extents_t render_input(
-		cairo_t *cr,
-		struct entry_backend_harfbuzz *hb,
-		const uint32_t *text,
-		uint32_t text_length,
-		const struct text_theme *theme,
-		uint32_t cursor_position,
-		const struct cursor_theme *cursor_theme)
+	cairo_t *cr,
+	struct entry_backend_harfbuzz *hb,
+	const uint32_t *text,
+	uint32_t text_length,
+	const struct text_theme *theme,
+	uint32_t cursor_position,
+	const struct cursor_theme *cursor_theme)
 {
 	cairo_font_extents_t font_extents;
 	cairo_font_extents(cr, &font_extents);
@@ -281,7 +274,8 @@ static cairo_text_extents_t render_input(
 	setup_hb_buffer(hb->hb_buffer);
 	hb_buffer_add_utf32(hb->hb_buffer, text, -1, 0, -1);
 	hb_shape(hb->hb_font, hb->hb_buffer, hb->hb_features, hb->num_features);
-	cairo_text_extents_t extents = render_hb_buffer(cr, &hb->hb_font_extents, hb->hb_buffer, hb->scale);
+	cairo_text_extents_t extents = render_hb_buffer(
+		cr, &hb->hb_font_extents, hb->hb_buffer, hb->scale);
 
 	/*
 	 * If the cursor is at the end of text, we need to account for it in
@@ -300,9 +294,7 @@ static cairo_text_extents_t render_input(
 				extra_cursor_advance = cursor_theme->em_width;
 				break;
 		}
-		extra_cursor_advance += extents.x_advance
-			- extents.x_bearing
-			- extents.width;
+		extra_cursor_advance += extents.x_advance - extents.x_bearing - extents.width;
 	}
 
 	/* Draw the background if required. */
@@ -310,16 +302,12 @@ static cairo_text_extents_t render_input(
 		cairo_save(cr);
 		color = theme->background_color;
 		cairo_set_source_rgba(cr, color.r, color.g, color.b, color.a);
-		cairo_translate(
-				cr,
-				floor(-padding.left + extents.x_bearing),
-				-padding.top);
+		cairo_translate(cr, floor(-padding.left + extents.x_bearing), -padding.top);
 		rounded_rectangle(
-				cr,
-				ceil(extents.width + extra_cursor_advance + padding.left + padding.right),
-				ceil(font_extents.height + padding.top + padding.bottom),
-				theme->background_corner_radius
-				);
+			cr,
+			ceil(extents.width + extra_cursor_advance + padding.left + padding.right),
+			ceil(font_extents.height + padding.top + padding.bottom),
+			theme->background_corner_radius);
 		cairo_fill(cr);
 		cairo_restore(cr);
 
@@ -357,8 +345,10 @@ static cairo_text_extents_t render_input(
 		 * is then the difference between these two positions.
 		 */
 		unsigned int glyph_count;
-		hb_glyph_info_t *glyph_info = hb_buffer_get_glyph_infos(hb->hb_buffer, &glyph_count);
-		hb_glyph_position_t *glyph_pos = hb_buffer_get_glyph_positions(hb->hb_buffer, &glyph_count);
+		hb_glyph_info_t *glyph_info = hb_buffer_get_glyph_infos(
+			hb->hb_buffer, &glyph_count);
+		hb_glyph_position_t *glyph_pos = hb_buffer_get_glyph_positions(
+			hb->hb_buffer, &glyph_count);
 		int32_t cursor_start = 0;
 		int32_t cursor_end = 0;
 		for (size_t i = 0; i < glyph_count; i++) {
@@ -417,11 +407,16 @@ static cairo_text_extents_t render_input(
 	cairo_translate(cr, cursor_x, 0);
 	switch (cursor_theme->style) {
 		case CURSOR_STYLE_BAR:
-			rounded_rectangle(cr, cursor_theme->thickness, font_extents.height, cursor_theme->corner_radius);
+			rounded_rectangle(
+				cr,
+				cursor_theme->thickness,
+				font_extents.height,
+				cursor_theme->corner_radius);
 			cairo_fill(cr);
 			break;
 		case CURSOR_STYLE_BLOCK:
-			rounded_rectangle(cr, cursor_width, font_extents.height, cursor_theme->corner_radius);
+			rounded_rectangle(
+				cr, cursor_width, font_extents.height, cursor_theme->corner_radius);
 			cairo_fill_preserve(cr);
 			cairo_clip(cr);
 			cairo_translate(cr, -cursor_x, 0);
@@ -431,7 +426,11 @@ static cairo_text_extents_t render_input(
 			break;
 		case CURSOR_STYLE_UNDERSCORE:
 			cairo_translate(cr, 0, cursor_theme->underline_depth);
-			rounded_rectangle(cr, cursor_width, cursor_theme->thickness, cursor_theme->corner_radius);
+			rounded_rectangle(
+				cr,
+				cursor_width,
+				cursor_theme->thickness,
+				cursor_theme->corner_radius);
 			cairo_fill(cr);
 			break;
 	}
@@ -458,10 +457,7 @@ static bool size_overflows(struct entry *entry, uint32_t width, uint32_t height)
 	return false;
 }
 
-void entry_backend_harfbuzz_init(
-		struct entry *entry,
-		uint32_t *width,
-		uint32_t *height)
+void entry_backend_harfbuzz_init(struct entry *entry, uint32_t *width, uint32_t *height)
 {
 	struct entry_backend_harfbuzz *hb = &entry->harfbuzz;
 	cairo_t *cr = entry->cairo[0].cr;
@@ -490,31 +486,20 @@ void entry_backend_harfbuzz_init(
 	int err;
 	err = FT_Init_FreeType(&hb->ft_library);
 	if (err) {
-		log_error("Error initialising FreeType: %s\n",
-				get_ft_error_string(err));
+		log_error("Error initialising FreeType: %s\n", get_ft_error_string(err));
 		exit(EXIT_FAILURE);
 	}
 
 	log_debug("Loading FreeType font.\n");
-	err = FT_New_Face(
-			hb->ft_library,
-			entry->font_name,
-			0,
-			&hb->ft_face);
+	err = FT_New_Face(hb->ft_library, entry->font_name, 0, &hb->ft_face);
 	if (err) {
 		log_error("Error loading font: %s\n", get_ft_error_string(err));
 		exit(EXIT_FAILURE);
 	}
 
-	err = FT_Set_Char_Size(
-			hb->ft_face,
-			font_size * 64,
-			font_size * 64,
-			0,
-			0);
+	err = FT_Set_Char_Size(hb->ft_face, font_size * 64, font_size * 64, 0, 0);
 	if (err) {
-		log_error("Error setting font size: %s\n",
-				get_ft_error_string(err));
+		log_error("Error setting font size: %s\n", get_ft_error_string(err));
 	}
 
 	log_debug("Creating Harfbuzz font.\n");
@@ -526,7 +511,8 @@ void entry_backend_harfbuzz_init(
 	char *saveptr = NULL;
 	char *variation = strtok_r(entry->font_variations, ",", &saveptr);
 	while (variation != NULL && hb->num_variations < N_ELEM(hb->hb_variations)) {
-		if (hb_variation_from_string(variation, -1, &hb->hb_variations[hb->num_variations])) {
+		if (hb_variation_from_string(
+			    variation, -1, &hb->hb_variations[hb->num_variations])) {
 			hb->num_variations++;
 		} else {
 			log_error("Failed to parse font variation \"%s\".\n", variation);
@@ -560,7 +546,8 @@ void entry_backend_harfbuzz_init(
 	/* Get some font metrics used for rendering the cursor. */
 	uint32_t m_codepoint;
 	if (hb_font_get_glyph_from_name(hb->hb_font, "m", -1, &m_codepoint)) {
-		entry->cursor_theme.em_width = hb_font_get_glyph_h_advance(hb->hb_font, m_codepoint) / 64.0;
+		entry->cursor_theme.em_width = hb_font_get_glyph_h_advance(hb->hb_font, m_codepoint)
+		                               / 64.0;
 	} else {
 		/* If we somehow fail to get an m from the font, just guess. */
 		entry->cursor_theme.em_width = font_size * 5.0 / 8.0;
@@ -569,42 +556,33 @@ void entry_backend_harfbuzz_init(
 	int32_t underline_depth;
 #ifdef NO_HARFBUZZ_METRIC_FALLBACK
 	if (!hb_ot_metrics_get_position(
-			hb->hb_font,
-			HB_OT_METRICS_TAG_UNDERLINE_OFFSET,
-			&underline_depth)) {
+		    hb->hb_font, HB_OT_METRICS_TAG_UNDERLINE_OFFSET, &underline_depth)) {
 		underline_depth = -font_size * 64.0 / 18;
 	}
 #else
 	hb_ot_metrics_get_position_with_fallback(
-			hb->hb_font,
-			HB_OT_METRICS_TAG_UNDERLINE_OFFSET,
-			&underline_depth);
+		hb->hb_font, HB_OT_METRICS_TAG_UNDERLINE_OFFSET, &underline_depth);
 #endif
-	entry->cursor_theme.underline_depth = (hb->hb_font_extents.ascender - underline_depth) / 64.0;
+	entry->cursor_theme.underline_depth = (hb->hb_font_extents.ascender - underline_depth)
+	                                      / 64.0;
 
-	if (entry->cursor_theme.style == CURSOR_STYLE_UNDERSCORE && !entry->cursor_theme.thickness_specified) {
+	if (entry->cursor_theme.style == CURSOR_STYLE_UNDERSCORE
+	    && !entry->cursor_theme.thickness_specified) {
 		int32_t thickness;
 #ifdef NO_HARFBUZZ_METRIC_FALLBACK
 		if (!hb_ot_metrics_get_position(
-				hb->hb_font,
-				HB_OT_METRICS_TAG_UNDERLINE_SIZE,
-				&thickness)) {
+			    hb->hb_font, HB_OT_METRICS_TAG_UNDERLINE_SIZE, &thickness)) {
 			thickness = font_size * 64.0 / 18;
 		}
 #else
 		hb_ot_metrics_get_position_with_fallback(
-				hb->hb_font,
-				HB_OT_METRICS_TAG_UNDERLINE_SIZE,
-				&thickness);
+			hb->hb_font, HB_OT_METRICS_TAG_UNDERLINE_SIZE, &thickness);
 #endif
 		entry->cursor_theme.thickness = thickness / 64.0;
-
 	}
 
-	hb->line_spacing =
-		hb->hb_font_extents.ascender
-		- hb->hb_font_extents.descender
-		+ hb->hb_font_extents.line_gap;
+	hb->line_spacing = hb->hb_font_extents.ascender - hb->hb_font_extents.descender
+	                   + hb->hb_font_extents.line_gap;
 
 	log_debug("Creating Harfbuzz buffer.\n");
 	hb->hb_buffer = hb_buffer_create();
@@ -686,13 +664,13 @@ void entry_backend_harfbuzz_update(struct entry *entry)
 	if (entry->input_utf32_length == 0) {
 		uint32_t *tmp = utf8_string_to_utf32_string(entry->placeholder_text);
 		extents = render_input(
-				cr,
-				&entry->harfbuzz,
-				tmp,
-				utf32_strlen(tmp),
-				&entry->placeholder_theme,
-				0,
-				&entry->cursor_theme);
+			cr,
+			&entry->harfbuzz,
+			tmp,
+			utf32_strlen(tmp),
+			&entry->placeholder_theme,
+			0,
+			&entry->cursor_theme);
 		free(tmp);
 	} else if (entry->hide_input) {
 		size_t nchars = entry->input_utf32_length;
@@ -703,23 +681,23 @@ void entry_backend_harfbuzz_update(struct entry *entry)
 		}
 		buf[nchars] = U'\0';
 		extents = render_input(
-				cr,
-				&entry->harfbuzz,
-				buf,
-				entry->input_utf32_length,
-				&entry->input_theme,
-				entry->cursor_position,
-				&entry->cursor_theme);
+			cr,
+			&entry->harfbuzz,
+			buf,
+			entry->input_utf32_length,
+			&entry->input_theme,
+			entry->cursor_position,
+			&entry->cursor_theme);
 		free(buf);
 	} else {
 		extents = render_input(
-				cr,
-				&entry->harfbuzz,
-				entry->input_utf32,
-				entry->input_utf32_length,
-				&entry->input_theme,
-				entry->cursor_position,
-				&entry->cursor_theme);
+			cr,
+			&entry->harfbuzz,
+			entry->input_utf32,
+			entry->input_utf32_length,
+			&entry->input_theme,
+			entry->cursor_position,
+			&entry->cursor_theme);
 	}
 	extents.x_advance = MAX(extents.x_advance, entry->input_width);
 
@@ -735,7 +713,8 @@ void entry_backend_harfbuzz_update(struct entry *entry)
 		if (entry->horizontal) {
 			cairo_translate(cr, extents.x_advance + entry->result_spacing, 0);
 		} else {
-			cairo_translate(cr, 0, entry->harfbuzz.line_spacing / 64.0 + entry->result_spacing);
+			cairo_translate(
+				cr, 0, entry->harfbuzz.line_spacing / 64.0 + entry->result_spacing);
 		}
 		if (entry->num_results == 0) {
 			if (size_overflows(entry, 0, 0)) {
@@ -744,7 +723,6 @@ void entry_backend_harfbuzz_update(struct entry *entry)
 		} else if (i >= entry->num_results) {
 			break;
 		}
-
 
 		size_t index = i + entry->first_result;
 		/*
@@ -765,9 +743,11 @@ void entry_backend_harfbuzz_update(struct entry *entry)
 			if (i == entry->selection) {
 				theme = &entry->selection_theme;
 			} else if (index % 2) {
-				theme = &entry->alternate_result_theme;;
+				theme = &entry->alternate_result_theme;
+				;
 			} else {
-				theme = &entry->default_result_theme;;
+				theme = &entry->default_result_theme;
+				;
 			}
 
 			if (entry->num_results > 0) {
@@ -834,13 +814,15 @@ void entry_backend_harfbuzz_update(struct entry *entry)
 			char *prematch = xstrdup(result);
 			char *match = NULL;
 			char *postmatch = NULL;
-			if (entry->input_utf8_length > 0 && entry->selection_highlight_color.a != 0) {
+			if (entry->input_utf8_length > 0
+			    && entry->selection_highlight_color.a != 0) {
 				char *match_pos = utf8_strcasestr(prematch, entry->input_utf8);
 				if (match_pos != NULL) {
 					match = xstrdup(result);
 					prematch_len = (match_pos - prematch);
 					prematch[prematch_len] = '\0';
-					postmatch_len = strlen(result) - prematch_len - entry->input_utf8_length;
+					postmatch_len = strlen(result) - prematch_len
+					                - entry->input_utf8_length;
 					if (postmatch_len > 0) {
 						postmatch = xstrdup(result);
 					}
@@ -853,15 +835,18 @@ void entry_backend_harfbuzz_update(struct entry *entry)
 				struct color color = entry->selection_theme.foreground_color;
 				cairo_set_source_rgba(cr, color.r, color.g, color.b, color.a);
 
-				cairo_text_extents_t subextents = render_text(cr, &entry->harfbuzz, prematch);
+				cairo_text_extents_t subextents = render_text(
+					cr, &entry->harfbuzz, prematch);
 				extents = subextents;
 
 				if (match != NULL) {
 					cairo_translate(cr, subextents.x_advance, 0);
 					color = entry->selection_highlight_color;
-					cairo_set_source_rgba(cr, color.r, color.g, color.b, color.a);
+					cairo_set_source_rgba(
+						cr, color.r, color.g, color.b, color.a);
 
-					subextents = render_text(cr, &entry->harfbuzz, &match[prematch_len]);
+					subextents = render_text(
+						cr, &entry->harfbuzz, &match[prematch_len]);
 
 					if (prematch_len == 0) {
 						extents = subextents;
@@ -872,16 +857,16 @@ void entry_backend_harfbuzz_update(struct entry *entry)
 						 *
 						 * (distance from leftmost pixel of
 						 * prematch to logical end of prematch)
-						 * 
+						 *
 						 * +
 						 *
 						 * (distance from logical start of match
 						 * to rightmost pixel of match).
 						 */
 						extents.width = extents.x_advance
-							- extents.x_bearing
-							+ subextents.x_bearing
-							+ subextents.width;
+						                - extents.x_bearing
+						                + subextents.x_bearing
+						                + subextents.width;
 						extents.x_advance += subextents.x_advance;
 					}
 				}
@@ -889,16 +874,16 @@ void entry_backend_harfbuzz_update(struct entry *entry)
 				if (postmatch != NULL) {
 					cairo_translate(cr, subextents.x_advance, 0);
 					color = entry->selection_theme.foreground_color;
-					cairo_set_source_rgba(cr, color.r, color.g, color.b, color.a);
+					cairo_set_source_rgba(
+						cr, color.r, color.g, color.b, color.a);
 					subextents = render_text(
-							cr,
-							&entry->harfbuzz,
-							&postmatch[entry->input_utf8_length + prematch_len]);
+						cr,
+						&entry->harfbuzz,
+						&postmatch
+							[entry->input_utf8_length + prematch_len]);
 
-					extents.width = extents.x_advance
-						- extents.x_bearing
-						+ subextents.x_bearing
-						+ subextents.width;
+					extents.width = extents.x_advance - extents.x_bearing
+					                + subextents.x_bearing + subextents.width;
 					extents.x_advance += subextents.x_advance;
 				}
 
@@ -908,11 +893,12 @@ void entry_backend_harfbuzz_update(struct entry *entry)
 					/* No background box, we're done. */
 					break;
 				} else if (pass == 0) {
-					/* 
+					/*
 					 * First pass, paint over the text with
 					 * our background box.
 					 */
-					render_text_background(cr, entry, extents, &entry->selection_theme);
+					render_text_background(
+						cr, entry, extents, &entry->selection_theme);
 				}
 			}
 

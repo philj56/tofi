@@ -1,5 +1,5 @@
-#include <unistd.h>
 #include "clipboard.h"
+#include <unistd.h>
 
 void clipboard_finish_paste(struct clipboard *clipboard)
 {

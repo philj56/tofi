@@ -1,3 +1,9 @@
+#include "compgen.h"
+#include "history.h"
+#include "log.h"
+#include "mkdirp.h"
+#include "string_vec.h"
+#include "xmalloc.h"
 #include <dirent.h>
 #include <errno.h>
 #include <stdbool.h>
@@ -6,18 +12,13 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include "compgen.h"
-#include "history.h"
-#include "log.h"
-#include "mkdirp.h"
-#include "string_vec.h"
-#include "xmalloc.h"
 
 static const char *default_cache_dir = ".cache";
 static const char *cache_basename = "tofi-compgen";
 
 [[nodiscard("memory leaked")]]
-static char *get_cache_path() {
+static char *get_cache_path()
+{
 	char *cache_name = NULL;
 	const char *state_path = getenv("XDG_CACHE_HOME");
 	if (state_path == NULL) {
@@ -26,27 +27,14 @@ static char *get_cache_path() {
 			log_error("Couldn't retrieve HOME from environment.\n");
 			return NULL;
 		}
-		size_t len = strlen(home) + 1
-			+ strlen(default_cache_dir) + 1
-			+ strlen(cache_basename) + 1;
+		size_t len = strlen(home) + 1 + strlen(default_cache_dir) + 1
+		             + strlen(cache_basename) + 1;
 		cache_name = xmalloc(len);
-		snprintf(
-			cache_name,
-			len,
-			"%s/%s/%s",
-			home,
-			default_cache_dir,
-			cache_basename);
+		snprintf(cache_name, len, "%s/%s/%s", home, default_cache_dir, cache_basename);
 	} else {
-		size_t len = strlen(state_path) + 1
-			+ strlen(cache_basename) + 1;
+		size_t len = strlen(state_path) + 1 + strlen(cache_basename) + 1;
 		cache_name = xmalloc(len);
-		snprintf(
-			cache_name,
-			len,
-			"%s/%s",
-			state_path,
-			cache_basename);
+		snprintf(cache_name, len, "%s/%s", state_path, cache_basename);
 	}
 	return cache_name;
 }
@@ -229,10 +217,10 @@ char *compgen()
 	return buf;
 }
 
-static int cmpscorep(const void *restrict a, const void *restrict b)
+static int cmpscorep(const void * restrict a, const void * restrict b)
 {
-	struct scored_string *restrict str1 = (struct scored_string *)a;
-	struct scored_string *restrict str2 = (struct scored_string *)b;
+	struct scored_string * restrict str1 = (struct scored_string *)a;
+	struct scored_string * restrict str2 = (struct scored_string *)b;
 	return str2->history_score - str1->history_score;
 }
 
@@ -240,7 +228,8 @@ struct string_ref_vec compgen_history_sort(struct string_ref_vec *programs, stru
 {
 	log_debug("Moving already known programs to the front.\n");
 	for (size_t i = 0; i < history->count; i++) {
-		struct scored_string_ref *res = string_ref_vec_find_sorted(programs, history->buf[i].name);
+		struct scored_string_ref *res = string_ref_vec_find_sorted(
+			programs, history->buf[i].name);
 		if (res == NULL) {
 			log_debug("History entry \"%s\" not found.\n", history->buf[i].name);
 			continue;
@@ -258,7 +247,7 @@ struct string_ref_vec compgen_history_sort(struct string_ref_vec *programs, stru
 	struct string_ref_vec vec = {
 		.count = programs->count,
 		.size = programs->size,
-		.buf = xcalloc(programs->size, sizeof(*vec.buf))
+		.buf = xcalloc(programs->size, sizeof(*vec.buf)),
 	};
 
 	size_t n_hist = 0;

@@ -1,11 +1,11 @@
-#include <cairo/cairo.h>
-#include <pango/pangocairo.h>
-#include <pango/pango.h>
 #include "../entry.h"
 #include "../log.h"
 #include "../nelem.h"
 #include "../unicode.h"
 #include "../xmalloc.h"
+#include <cairo/cairo.h>
+#include <pango/pango.h>
+#include <pango/pangocairo.h>
 
 #undef MAX
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -33,12 +33,12 @@ static void rounded_rectangle(cairo_t *cr, uint32_t width, uint32_t height, uint
 }
 
 static void render_text_themed(
-		cairo_t *cr,
-		struct entry *entry,
-		const char *text,
-		const struct text_theme *theme,
-		PangoRectangle *ink_rect,
-		PangoRectangle *logical_rect)
+	cairo_t *cr,
+	struct entry *entry,
+	const char *text,
+	const struct text_theme *theme,
+	PangoRectangle *ink_rect,
+	PangoRectangle *logical_rect)
 {
 	PangoLayout *layout = entry->pango.layout;
 	struct color color = theme->foreground_color;
@@ -83,16 +83,12 @@ static void render_text_themed(
 	cairo_save(cr);
 	color = theme->background_color;
 	cairo_set_source_rgba(cr, color.r, color.g, color.b, color.a);
-	cairo_translate(
-			cr,
-			-padding_left + ink_rect->x,
-			-padding_top);
+	cairo_translate(cr, -padding_left + ink_rect->x, -padding_top);
 	rounded_rectangle(
-			cr,
-			ceil(ink_rect->width + padding_left + padding_right),
-			ceil(logical_rect->height + padding_top + padding_bottom),
-			theme->background_corner_radius
-			);
+		cr,
+		ceil(ink_rect->width + padding_left + padding_right),
+		ceil(logical_rect->height + padding_top + padding_bottom),
+		theme->background_corner_radius);
 	cairo_fill(cr);
 	cairo_restore(cr);
 
@@ -102,15 +98,15 @@ static void render_text_themed(
 }
 
 static void render_input(
-		cairo_t *cr,
-		PangoLayout *layout,
-		const char *text,
-		uint32_t text_length,
-		const struct text_theme *theme,
-		uint32_t cursor_position,
-		const struct cursor_theme *cursor_theme,
-		PangoRectangle *ink_rect,
-		PangoRectangle *logical_rect)
+	cairo_t *cr,
+	PangoLayout *layout,
+	const char *text,
+	uint32_t text_length,
+	const struct text_theme *theme,
+	uint32_t cursor_position,
+	const struct cursor_theme *cursor_theme,
+	PangoRectangle *ink_rect,
+	PangoRectangle *logical_rect)
 {
 	struct directional padding = theme->padding;
 	struct color color = theme->foreground_color;
@@ -135,25 +131,19 @@ static void render_input(
 				extra_cursor_advance = cursor_theme->em_width;
 				break;
 		}
-		extra_cursor_advance += logical_rect->width
-			- logical_rect->x
-			- ink_rect->width;
+		extra_cursor_advance += logical_rect->width - logical_rect->x - ink_rect->width;
 	}
 
 	if (theme->background_color.a != 0) {
 		cairo_save(cr);
 		color = theme->background_color;
 		cairo_set_source_rgba(cr, color.r, color.g, color.b, color.a);
-		cairo_translate(
-				cr,
-				floor(-padding.left + ink_rect->x),
-				-padding.top);
+		cairo_translate(cr, floor(-padding.left + ink_rect->x), -padding.top);
 		rounded_rectangle(
-				cr,
-				ceil(ink_rect->width + extra_cursor_advance + padding.left + padding.right),
-				ceil(logical_rect->height + padding.top + padding.bottom),
-				theme->background_corner_radius
-				);
+			cr,
+			ceil(ink_rect->width + extra_cursor_advance + padding.left + padding.right),
+			ceil(logical_rect->height + padding.top + padding.bottom),
+			theme->background_corner_radius);
 		cairo_fill(cr);
 		cairo_restore(cr);
 
@@ -190,7 +180,8 @@ static void render_input(
 		pango_layout_get_cursor_pos(layout, start_byte_index, &start_pos, NULL);
 		pango_layout_get_cursor_pos(layout, end_byte_index, &end_pos, NULL);
 		cursor_x = (double)start_pos.x / PANGO_SCALE;
-		cursor_width = (double)(end_pos.x - start_pos.x) / PANGO_SCALE;;
+		cursor_width = (double)(end_pos.x - start_pos.x) / PANGO_SCALE;
+		;
 	}
 
 	cairo_save(cr);
@@ -199,11 +190,19 @@ static void render_input(
 	cairo_translate(cr, cursor_x, 0);
 	switch (cursor_theme->style) {
 		case CURSOR_STYLE_BAR:
-			rounded_rectangle(cr, cursor_theme->thickness, logical_rect->height, cursor_theme->corner_radius);
+			rounded_rectangle(
+				cr,
+				cursor_theme->thickness,
+				logical_rect->height,
+				cursor_theme->corner_radius);
 			cairo_fill(cr);
 			break;
 		case CURSOR_STYLE_BLOCK:
-			rounded_rectangle(cr, cursor_width, logical_rect->height, cursor_theme->corner_radius);
+			rounded_rectangle(
+				cr,
+				cursor_width,
+				logical_rect->height,
+				cursor_theme->corner_radius);
 			cairo_fill_preserve(cr);
 			cairo_clip(cr);
 			cairo_translate(cr, -cursor_x, 0);
@@ -213,7 +212,11 @@ static void render_input(
 			break;
 		case CURSOR_STYLE_UNDERSCORE:
 			cairo_translate(cr, 0, cursor_theme->underline_depth);
-			rounded_rectangle(cr, cursor_width, cursor_theme->thickness, cursor_theme->corner_radius);
+			rounded_rectangle(
+				cr,
+				cursor_width,
+				cursor_theme->thickness,
+				cursor_theme->corner_radius);
 			cairo_fill(cr);
 			break;
 	}
@@ -231,15 +234,11 @@ void entry_backend_pango_init(struct entry *entry, uint32_t *width, uint32_t *he
 	PangoContext *context = pango_cairo_create_context(cr);
 
 	log_debug("Creating Pango font description.\n");
-	PangoFontDescription *font_description =
-		pango_font_description_from_string(entry->font_name);
-	pango_font_description_set_size(
-			font_description,
-			entry->font_size * PANGO_SCALE);
+	PangoFontDescription *font_description = pango_font_description_from_string(
+		entry->font_name);
+	pango_font_description_set_size(font_description, entry->font_size * PANGO_SCALE);
 	if (entry->font_variations[0] != 0) {
-		pango_font_description_set_variations(
-				font_description,
-				entry->font_variations);
+		pango_font_description_set_variations(font_description, entry->font_variations);
 	}
 	pango_context_set_font_description(context, font_description);
 
@@ -261,18 +260,23 @@ void entry_backend_pango_init(struct entry *entry, uint32_t *width, uint32_t *he
 
 	uint32_t m_codepoint;
 	if (hb_font_get_glyph_from_name(hb_font, "m", -1, &m_codepoint)) {
-		entry->cursor_theme.em_width = (double)hb_font_get_glyph_h_advance(hb_font, m_codepoint) / PANGO_SCALE;
+		entry->cursor_theme.em_width = (double)hb_font_get_glyph_h_advance(
+						       hb_font, m_codepoint)
+		                               / PANGO_SCALE;
 	} else {
-		entry->cursor_theme.em_width = (double)pango_font_metrics_get_approximate_char_width(metrics) / PANGO_SCALE;
+		entry->cursor_theme.em_width =
+			(double)pango_font_metrics_get_approximate_char_width(metrics)
+		        / PANGO_SCALE;
 	}
 
-	entry->cursor_theme.underline_depth = (double)
-		(
-		 pango_font_metrics_get_ascent(metrics)
-		 - pango_font_metrics_get_underline_position(metrics)
-		) / PANGO_SCALE;
-	if (entry->cursor_theme.style == CURSOR_STYLE_UNDERSCORE && !entry->cursor_theme.thickness_specified) {
-		entry->cursor_theme.thickness = pango_font_metrics_get_underline_thickness(metrics) / PANGO_SCALE;
+	entry->cursor_theme.underline_depth = (double)(pango_font_metrics_get_ascent(metrics)
+	                                               - pango_font_metrics_get_underline_position(
+							       metrics))
+	                                      / PANGO_SCALE;
+	if (entry->cursor_theme.style == CURSOR_STYLE_UNDERSCORE
+	    && !entry->cursor_theme.thickness_specified) {
+		entry->cursor_theme.thickness = pango_font_metrics_get_underline_thickness(metrics)
+		                                / PANGO_SCALE;
 	}
 
 	pango_font_metrics_unref(metrics);
@@ -323,7 +327,8 @@ void entry_backend_pango_update(struct entry *entry)
 	/* Render the prompt */
 	PangoRectangle ink_rect;
 	PangoRectangle logical_rect;
-	render_text_themed(cr, entry, entry->prompt_text, &entry->prompt_theme, &ink_rect, &logical_rect);
+	render_text_themed(
+		cr, entry, entry->prompt_text, &entry->prompt_theme, &ink_rect, &logical_rect);
 
 	cairo_translate(cr, logical_rect.width + logical_rect.x, 0);
 	cairo_translate(cr, entry->prompt_padding, 0);
@@ -331,15 +336,15 @@ void entry_backend_pango_update(struct entry *entry)
 	/* Render the entry text */
 	if (entry->input_utf8_length == 0) {
 		render_input(
-				cr,
-				layout,
-				entry->placeholder_text,
-				utf8_strlen(entry->placeholder_text),
-				&entry->placeholder_theme,
-				0,
-				&entry->cursor_theme,
-				&ink_rect,
-				&logical_rect);
+			cr,
+			layout,
+			entry->placeholder_text,
+			utf8_strlen(entry->placeholder_text),
+			&entry->placeholder_theme,
+			0,
+			&entry->cursor_theme,
+			&ink_rect,
+			&logical_rect);
 	} else if (entry->hide_input) {
 		size_t nchars = entry->input_utf32_length;
 		size_t char_size = entry->hidden_character_utf8_length;
@@ -352,27 +357,27 @@ void entry_backend_pango_update(struct entry *entry)
 		buf[char_size * nchars] = '\0';
 
 		render_input(
-				cr,
-				layout,
-				buf,
-				entry->input_utf32_length,
-				&entry->input_theme,
-				entry->cursor_position,
-				&entry->cursor_theme,
-				&ink_rect,
-				&logical_rect);
+			cr,
+			layout,
+			buf,
+			entry->input_utf32_length,
+			&entry->input_theme,
+			entry->cursor_position,
+			&entry->cursor_theme,
+			&ink_rect,
+			&logical_rect);
 		free(buf);
 	} else {
 		render_input(
-				cr,
-				layout,
-				entry->input_utf8,
-				entry->input_utf32_length,
-				&entry->input_theme,
-				entry->cursor_position,
-				&entry->cursor_theme,
-				&ink_rect,
-				&logical_rect);
+			cr,
+			layout,
+			entry->input_utf8,
+			entry->input_utf32_length,
+			&entry->input_theme,
+			entry->cursor_position,
+			&entry->cursor_theme,
+			&ink_rect,
+			&logical_rect);
 	}
 	logical_rect.width = MAX(logical_rect.width, (int)entry->input_width);
 
@@ -389,7 +394,8 @@ void entry_backend_pango_update(struct entry *entry)
 	size_t i;
 	for (i = 0; i < num_results; i++) {
 		if (entry->horizontal) {
-			cairo_translate(cr, logical_rect.x + logical_rect.width + entry->result_spacing, 0);
+			cairo_translate(
+				cr, logical_rect.x + logical_rect.width + entry->result_spacing, 0);
 		} else {
 			cairo_translate(cr, 0, logical_rect.height + entry->result_spacing);
 		}
@@ -420,9 +426,11 @@ void entry_backend_pango_update(struct entry *entry)
 			if (i == entry->selection) {
 				theme = &entry->selection_theme;
 			} else if (index % 2) {
-				theme = &entry->alternate_result_theme;;
+				theme = &entry->alternate_result_theme;
+				;
 			} else {
-				theme = &entry->default_result_theme;;
+				theme = &entry->default_result_theme;
+				;
 			}
 
 			if (entry->num_results > 0) {
@@ -432,7 +440,8 @@ void entry_backend_pango_update(struct entry *entry)
 					entry->num_results_drawn = i;
 					break;
 				} else {
-					render_text_themed(cr, entry, str, theme, &ink_rect, &logical_rect);
+					render_text_themed(
+						cr, entry, str, theme, &ink_rect, &logical_rect);
 				}
 			} else {
 				cairo_push_group(cr);
@@ -457,7 +466,8 @@ void entry_backend_pango_update(struct entry *entry)
 			size_t match_len = entry->input_utf8_length;
 			PangoRectangle ink_subrect;
 			PangoRectangle logical_subrect;
-			if (entry->input_utf8_length > 0 && entry->selection_highlight_color.a != 0) {
+			if (entry->input_utf8_length > 0
+			    && entry->selection_highlight_color.a != 0) {
 				char *match_pos = utf8_strcasestr(str, entry->input_utf8);
 				if (match_pos != NULL) {
 					prematch_len = (match_pos - str);
@@ -476,44 +486,55 @@ void entry_backend_pango_update(struct entry *entry)
 				pango_layout_set_text(layout, str, prematch_len);
 				pango_cairo_update_layout(cr, layout);
 				pango_cairo_show_layout(cr, layout);
-				pango_layout_get_pixel_extents(entry->pango.layout, &ink_subrect, &logical_subrect);
+				pango_layout_get_pixel_extents(
+					entry->pango.layout, &ink_subrect, &logical_subrect);
 				ink_rect = ink_subrect;
 				logical_rect = logical_subrect;
 
 				if (prematch_len != -1) {
-					cairo_translate(cr, logical_subrect.x + logical_subrect.width, 0);
+					cairo_translate(
+						cr, logical_subrect.x + logical_subrect.width, 0);
 					color = entry->selection_highlight_color;
-					cairo_set_source_rgba(cr, color.r, color.g, color.b, color.a);
-					pango_layout_set_text(layout, &str[prematch_len], match_len);
+					cairo_set_source_rgba(
+						cr, color.r, color.g, color.b, color.a);
+					pango_layout_set_text(
+						layout, &str[prematch_len], match_len);
 					pango_cairo_update_layout(cr, layout);
 					pango_cairo_show_layout(cr, layout);
-					pango_layout_get_pixel_extents(entry->pango.layout, &ink_subrect, &logical_subrect);
+					pango_layout_get_pixel_extents(
+						entry->pango.layout,
+						&ink_subrect,
+						&logical_subrect);
 					if (prematch_len == 0) {
 						ink_rect = ink_subrect;
 						logical_rect = logical_subrect;
 					} else {
-						ink_rect.width = logical_rect.width
-							- ink_rect.x
-							+ ink_subrect.x
-							+ ink_subrect.width;
-						logical_rect.width += logical_subrect.x + logical_subrect.width;
+						ink_rect.width = logical_rect.width - ink_rect.x
+						                 + ink_subrect.x
+						                 + ink_subrect.width;
+						logical_rect.width += logical_subrect.x
+						                      + logical_subrect.width;
 					}
 				}
 
 				if (postmatch_len != -1) {
-					cairo_translate(cr, logical_subrect.x + logical_subrect.width, 0);
+					cairo_translate(
+						cr, logical_subrect.x + logical_subrect.width, 0);
 					color = entry->selection_theme.foreground_color;
-					cairo_set_source_rgba(cr, color.r, color.g, color.b, color.a);
-					pango_layout_set_text(layout, &str[prematch_len + match_len], -1);
+					cairo_set_source_rgba(
+						cr, color.r, color.g, color.b, color.a);
+					pango_layout_set_text(
+						layout, &str[prematch_len + match_len], -1);
 					pango_cairo_update_layout(cr, layout);
 					pango_cairo_show_layout(cr, layout);
-					pango_layout_get_pixel_extents(entry->pango.layout, &ink_subrect, &logical_subrect);
-					ink_rect.width = logical_rect.width
-						- ink_rect.x
-						+ ink_subrect.x
-						+ ink_subrect.width;
-					logical_rect.width += logical_subrect.x + logical_subrect.width;
-
+					pango_layout_get_pixel_extents(
+						entry->pango.layout,
+						&ink_subrect,
+						&logical_subrect);
+					ink_rect.width = logical_rect.width - ink_rect.x
+					                 + ink_subrect.x + ink_subrect.width;
+					logical_rect.width += logical_subrect.x
+					                      + logical_subrect.width;
 				}
 
 				cairo_restore(cr);
@@ -524,17 +545,18 @@ void entry_backend_pango_update(struct entry *entry)
 					struct directional padding = entry->selection_theme.padding;
 					cairo_save(cr);
 					color = entry->selection_theme.background_color;
-					cairo_set_source_rgba(cr, color.r, color.g, color.b, color.a);
+					cairo_set_source_rgba(
+						cr, color.r, color.g, color.b, color.a);
 					cairo_translate(
-							cr,
-							floor(-padding.left + ink_rect.x),
-							-padding.top);
+						cr,
+						floor(-padding.left + ink_rect.x),
+						-padding.top);
 					rounded_rectangle(
-							cr,
-							ceil(ink_rect.width + padding.left + padding.right),
-							ceil(logical_rect.height + padding.top + padding.bottom),
-							entry->selection_theme.background_corner_radius
-							);
+						cr,
+						ceil(ink_rect.width + padding.left + padding.right),
+						ceil(logical_rect.height + padding.top
+					             + padding.bottom),
+						entry->selection_theme.background_corner_radius);
 					cairo_fill(cr);
 					cairo_restore(cr);
 				}

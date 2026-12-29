@@ -5,7 +5,7 @@
 #include <stddef.h>
 
 struct program {
-	char *restrict name;
+	char * restrict name;
 	size_t run_count;
 };
 
@@ -16,13 +16,13 @@ struct history {
 };
 
 [[gnu::nonnull]]
-void history_destroy(struct history *restrict vec);
+void history_destroy(struct history * restrict vec);
 
 [[gnu::nonnull]]
-void history_add(struct history *restrict vec, const char *restrict str);
+void history_add(struct history * restrict vec, const char * restrict str);
 
 //[[gnu::nonnull]]
-//void history_remove(struct history *restrict vec, const char *restrict str);
+// void history_remove(struct history *restrict vec, const char *restrict str);
 
 [[nodiscard("memory leaked")]]
 struct history history_load(const char *path);

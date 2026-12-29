@@ -1,10 +1,10 @@
-#include <cairo/cairo.h>
-#include <math.h>
-#include <unistd.h>
 #include "entry.h"
 #include "log.h"
 #include "nelem.h"
 #include "scale.h"
+#include <cairo/cairo.h>
+#include <math.h>
+#include <unistd.h>
 
 #undef MAX
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -44,7 +44,12 @@ static void apply_text_theme_fallback(struct text_theme *theme, const struct tex
 	}
 }
 
-void entry_init(struct entry *entry, uint8_t *restrict buffer, uint32_t width, uint32_t height, uint32_t fractional_scale_numerator)
+void entry_init(
+	struct entry *entry,
+	uint8_t * restrict buffer,
+	uint32_t width,
+	uint32_t height,
+	uint32_t fractional_scale_numerator)
 {
 	double scale = fractional_scale_numerator / 120.;
 	/*
@@ -56,17 +61,13 @@ void entry_init(struct entry *entry, uint8_t *restrict buffer, uint32_t width, u
 	 * (width * height * (sizeof(uint32_t) == 4) * 2) bytes,
 	 * to allow for double buffering.
 	 */
-	log_debug("Creating %u x %u Cairo surface with scale factor %.3lf.\n",
-			width,
-			height,
-			fractional_scale_numerator / 120.);
+	log_debug(
+		"Creating %u x %u Cairo surface with scale factor %.3lf.\n",
+		width,
+		height,
+		fractional_scale_numerator / 120.);
 	cairo_surface_t *surface = cairo_image_surface_create_for_data(
-			buffer,
-			CAIRO_FORMAT_ARGB32,
-			width,
-			height,
-			width * sizeof(uint32_t)
-			);
+		buffer, CAIRO_FORMAT_ARGB32, width, height, width * sizeof(uint32_t));
 	cairo_surface_set_device_scale(surface, scale, scale);
 	cairo_t *cr = cairo_create(surface);
 
@@ -74,12 +75,11 @@ void entry_init(struct entry *entry, uint8_t *restrict buffer, uint32_t width, u
 	entry->cairo[0].cr = cr;
 
 	entry->cairo[1].surface = cairo_image_surface_create_for_data(
-			&buffer[width * height * sizeof(uint32_t)],
-			CAIRO_FORMAT_ARGB32,
-			width,
-			height,
-			width * sizeof(uint32_t)
-			);
+		&buffer[width * height * sizeof(uint32_t)],
+		CAIRO_FORMAT_ARGB32,
+		width,
+		height,
+		width * sizeof(uint32_t));
 	cairo_surface_set_device_scale(entry->cairo[1].surface, scale, scale);
 	entry->cairo[1].cr = cairo_create(entry->cairo[1].surface);
 
@@ -128,7 +128,6 @@ void entry_init(struct entry *entry, uint8_t *restrict buffer, uint32_t width, u
 	cairo_restore(cr);
 
 	cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
-
 
 	/* Move and clip following draws to be within this outline */
 	double dx = 2.0 * entry->outline_width + entry->border_width;
@@ -184,15 +183,15 @@ void entry_init(struct entry *entry, uint8_t *restrict buffer, uint32_t width, u
 		entry_backend_harfbuzz_init(entry, &width, &height);
 	}
 
-        /*
+	/*
 	 * Before we render any text, ensure all text themes are fully
 	 * specified.
 	 */
-        const struct text_theme default_theme = {
+	const struct text_theme default_theme = {
 		.foreground_color = entry->foreground_color,
 		.background_color = (struct color) { .a = 0 },
-		.padding = (struct directional) {0},
-		.background_corner_radius = 0
+		.padding = (struct directional) { 0 },
+		.background_corner_radius = 0,
 	};
 
 	apply_text_theme_fallback(&entry->prompt_theme, &default_theme);

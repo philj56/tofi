@@ -1,16 +1,16 @@
 #ifndef ENTRY_H
 #define ENTRY_H
 
-#include "entry_backend/pango.h"
 #include "entry_backend/harfbuzz.h"
+#include "entry_backend/pango.h"
 
-#include <cairo/cairo.h>
-#include <uchar.h>
 #include "color.h"
 #include "desktop_vec.h"
 #include "history.h"
-#include "surface.h"
 #include "string_vec.h"
+#include "surface.h"
+#include <cairo/cairo.h>
+#include <uchar.h>
 
 #define MAX_INPUT_LENGTH 256
 #define MAX_PROMPT_LENGTH 256
@@ -76,7 +76,7 @@ struct entry {
 	int index;
 
 	uint32_t input_utf32[MAX_INPUT_LENGTH];
-	char input_utf8[4*MAX_INPUT_LENGTH];
+	char input_utf8[4 * MAX_INPUT_LENGTH];
 	uint32_t input_utf32_length;
 	uint32_t input_utf8_length;
 	uint32_t cursor_position;
@@ -140,7 +140,12 @@ struct entry {
 	struct text_theme selection_theme;
 };
 
-void entry_init(struct entry *entry, uint8_t *restrict buffer, uint32_t width, uint32_t height, uint32_t fractional_scale_numerator);
+void entry_init(
+	struct entry *entry,
+	uint8_t * restrict buffer,
+	uint32_t width,
+	uint32_t height,
+	uint32_t fractional_scale_numerator);
 void entry_destroy(struct entry *entry);
 void entry_update(struct entry *entry);
 

@@ -1,3 +1,7 @@
+#include "history.h"
+#include "log.h"
+#include "mkdirp.h"
+#include "xmalloc.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <libgen.h>
@@ -6,12 +10,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include "history.h"
-#include "log.h"
-#include "mkdirp.h"
-#include "xmalloc.h"
 
-#define MAX_HISTFILE_SIZE (10*1024*1024)
+#define MAX_HISTFILE_SIZE (10 * 1024 * 1024)
 
 static const char *default_state_dir = ".local/state";
 static const char *histfile_basename = "tofi-history";
@@ -20,7 +20,8 @@ static const char *drun_histfile_basename = "tofi-drun-history";
 [[nodiscard("memory leaked")]]
 static struct history history_create(void);
 
-static char *get_histfile_path(bool drun) {
+static char *get_histfile_path(bool drun)
+{
 	const char *basename;
 	if (drun) {
 		basename = drun_histfile_basename;
@@ -35,27 +36,14 @@ static char *get_histfile_path(bool drun) {
 			log_error("Couldn't retrieve HOME from environment.\n");
 			return NULL;
 		}
-		size_t len = strlen(home) + 1
-			+ strlen(default_state_dir) + 1
-			+ strlen(basename) + 1;
+		size_t len = strlen(home) + 1 + strlen(default_state_dir) + 1 + strlen(basename)
+		             + 1;
 		histfile_name = xmalloc(len);
-		snprintf(
-			histfile_name,
-			len,
-			"%s/%s/%s",
-			home,
-			default_state_dir,
-			basename);
+		snprintf(histfile_name, len, "%s/%s/%s", home, default_state_dir, basename);
 	} else {
-		size_t len = strlen(state_path) + 1
-			+ strlen(basename) + 1;
+		size_t len = strlen(state_path) + 1 + strlen(basename) + 1;
 		histfile_name = xmalloc(len);
-		snprintf(
-			histfile_name,
-			len,
-			"%s/%s",
-			state_path,
-			basename);
+		snprintf(histfile_name, len, "%s/%s", state_path, basename);
 	}
 	return histfile_name;
 }
@@ -80,7 +68,9 @@ struct history history_load(const char *path)
 	errno = 0;
 	size_t len = ftell(histfile);
 	if (len > MAX_HISTFILE_SIZE) {
-		log_error("History file too big (> %d MiB)! Are you sure it's a file?\n", MAX_HISTFILE_SIZE / 1024 / 1024);
+		log_error(
+			"History file too big (> %d MiB)! Are you sure it's a file?\n",
+			MAX_HISTFILE_SIZE / 1024 / 1024);
 		fclose(histfile);
 		return vec;
 	}
@@ -165,15 +155,11 @@ void history_save_default_file(const struct history *history, bool drun)
 
 struct history history_create(void)
 {
-	struct history vec = {
-		.count = 0,
-		.size = 16,
-		.buf = xcalloc(16, sizeof(struct program))
-	};
+	struct history vec = { .count = 0, .size = 16, .buf = xcalloc(16, sizeof(struct program)) };
 	return vec;
 }
 
-void history_destroy(struct history *restrict vec)
+void history_destroy(struct history * restrict vec)
 {
 	for (size_t i = 0; i < vec->count; i++) {
 		free(vec->buf[i].name);
@@ -181,7 +167,7 @@ void history_destroy(struct history *restrict vec)
 	free(vec->buf);
 }
 
-void history_add(struct history *restrict vec, const char *restrict str)
+void history_add(struct history * restrict vec, const char * restrict str)
 {
 	/*
 	 * If the program's already in our vector, just increment the count and
@@ -191,16 +177,16 @@ void history_add(struct history *restrict vec, const char *restrict str)
 		if (!strcmp(vec->buf[i].name, str)) {
 			vec->buf[i].run_count++;
 			size_t count = vec->buf[i].run_count;
-			if (i > 0 && count <= vec->buf[i-1].run_count) {
+			if (i > 0 && count <= vec->buf[i - 1].run_count) {
 				return;
 			}
 			/* We need to move the program up the list */
 			size_t j = i;
-			while (j > 0 && count > vec->buf[j-1].run_count) {
+			while (j > 0 && count > vec->buf[j - 1].run_count) {
 				j--;
 			}
 			struct program tmp = vec->buf[i];
-			memmove(&vec->buf[j+1], &vec->buf[j], (i - j) * sizeof(struct program));
+			memmove(&vec->buf[j + 1], &vec->buf[j], (i - j) * sizeof(struct program));
 			vec->buf[j] = tmp;
 			return;
 		}
@@ -216,13 +202,15 @@ void history_add(struct history *restrict vec, const char *restrict str)
 	vec->count++;
 }
 
-void history_remove(struct history *restrict vec, const char *restrict str)
+void history_remove(struct history * restrict vec, const char * restrict str)
 {
 	for (size_t i = 0; i < vec->count; i++) {
 		if (!strcmp(vec->buf[i].name, str)) {
 			free(vec->buf[i].name);
 			if (i < vec->count - 1) {
-				memmove(&vec->buf[i], &vec->buf[i+1], (vec->count - i) * sizeof(struct program));
+				memmove(&vec->buf[i],
+				        &vec->buf[i + 1],
+				        (vec->count - i) * sizeof(struct program));
 			}
 			vec->count--;
 			return;

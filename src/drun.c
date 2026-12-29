@@ -1,27 +1,28 @@
-#include <ctype.h>
-#include <dirent.h>
-#include <errno.h>
-#include <fts.h>
-#include <glib.h>
-#include <gio/gdesktopappinfo.h>
-#include <stdbool.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/stat.h>
 #include "drun.h"
 #include "history.h"
 #include "log.h"
 #include "mkdirp.h"
 #include "string_vec.h"
 #include "xmalloc.h"
+#include <ctype.h>
+#include <dirent.h>
+#include <errno.h>
+#include <fts.h>
+#include <gio/gdesktopappinfo.h>
+#include <glib.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
 
 static const char *default_data_dir = ".local/share/";
 static const char *default_cache_dir = ".cache/";
 static const char *cache_basename = "tofi-drun";
 
 [[nodiscard("memory leaked")]]
-static char *get_cache_path() {
+static char *get_cache_path()
+{
 	char *cache_name = NULL;
 	const char *state_path = getenv("XDG_CACHE_HOME");
 	if (state_path == NULL) {
@@ -30,33 +31,21 @@ static char *get_cache_path() {
 			log_error("Couldn't retrieve HOME from environment.\n");
 			return NULL;
 		}
-		size_t len = strlen(home) + 1
-			+ strlen(default_cache_dir) + 1
-			+ strlen(cache_basename) + 1;
+		size_t len = strlen(home) + 1 + strlen(default_cache_dir) + 1
+		             + strlen(cache_basename) + 1;
 		cache_name = xmalloc(len);
-		snprintf(
-			cache_name,
-			len,
-			"%s/%s/%s",
-			home,
-			default_cache_dir,
-			cache_basename);
+		snprintf(cache_name, len, "%s/%s/%s", home, default_cache_dir, cache_basename);
 	} else {
-		size_t len = strlen(state_path) + 1
-			+ strlen(cache_basename) + 1;
+		size_t len = strlen(state_path) + 1 + strlen(cache_basename) + 1;
 		cache_name = xmalloc(len);
-		snprintf(
-			cache_name,
-			len,
-			"%s/%s",
-			state_path,
-			cache_basename);
+		snprintf(cache_name, len, "%s/%s", state_path, cache_basename);
 	}
 	return cache_name;
 }
 
 [[nodiscard("memory leaked")]]
-static struct string_vec get_application_paths() {
+static struct string_vec get_application_paths()
+{
 	char *base_paths = NULL;
 	const char *xdg_data_dirs = getenv("XDG_DATA_DIRS");
 	if (xdg_data_dirs == NULL) {
@@ -69,29 +58,15 @@ static struct string_vec get_application_paths() {
 			log_error("Couldn't retrieve HOME from environment.\n");
 			exit(EXIT_FAILURE);
 		}
-		size_t len = strlen(home) + 1
-			+ strlen(default_data_dir) + 1
-			+ strlen(xdg_data_dirs) + 1;
+		size_t len = strlen(home) + 1 + strlen(default_data_dir) + 1 + strlen(xdg_data_dirs)
+		             + 1;
 		base_paths = xmalloc(len);
-		snprintf(
-			base_paths,
-			len,
-			"%s/%s:%s",
-			home,
-			default_data_dir,
-			xdg_data_dirs);
+		snprintf(base_paths, len, "%s/%s:%s", home, default_data_dir, xdg_data_dirs);
 	} else {
-		size_t len = strlen(xdg_data_home) + 1
-			+ strlen(xdg_data_dirs) + 1;
+		size_t len = strlen(xdg_data_home) + 1 + strlen(xdg_data_dirs) + 1;
 		base_paths = xmalloc(len);
-		snprintf(
-			base_paths,
-			len,
-			"%s:%s",
-			xdg_data_home,
-			xdg_data_dirs);
+		snprintf(base_paths, len, "%s:%s", xdg_data_home, xdg_data_dirs);
 	}
-
 
 	/* Append /applications/ to each entry. */
 	struct string_vec paths = string_vec_create();
@@ -129,14 +104,14 @@ struct desktop_vec drun_generate(void)
 	 */
 	log_debug("Retrieving application dirs.\n");
 	struct string_vec paths = get_application_paths();
- 	struct string_vec desktop_files = string_vec_create();
- 	log_debug("Scanning for .desktop files.\n");
- 	for (size_t i = 0; i < paths.count; i++) {
+	struct string_vec desktop_files = string_vec_create();
+	log_debug("Scanning for .desktop files.\n");
+	for (size_t i = 0; i < paths.count; i++) {
 		const char *path_entry = paths.buf[i].string;
- 		DIR *dir = opendir(path_entry);
- 		if (dir != NULL) {
- 			struct dirent *d;
- 			while ((d = readdir(dir)) != NULL) {
+		DIR *dir = opendir(path_entry);
+		if (dir != NULL) {
+			struct dirent *d;
+			while ((d = readdir(dir)) != NULL) {
 				const char *extension = strrchr(d->d_name, '.');
 				if (extension == NULL) {
 					continue;
@@ -144,15 +119,14 @@ struct desktop_vec drun_generate(void)
 				if (strcmp(extension, ".desktop")) {
 					continue;
 				}
- 				string_vec_add(&desktop_files, d->d_name);
- 			}
- 			closedir(dir);
- 		}
- 	}
+				string_vec_add(&desktop_files, d->d_name);
+			}
+			closedir(dir);
+		}
+	}
 	log_debug("Found %zu files.\n", desktop_files.count);
 
-
- 	log_debug("Parsing .desktop files.\n");
+	log_debug("Parsing .desktop files.\n");
 	/*
 	 * The Desktop Entry Specification says that only the highest
 	 * precedence application file with a given ID should be used, so store
@@ -160,7 +134,7 @@ struct desktop_vec drun_generate(void)
 	 */
 	GHashTable *id_hash = g_hash_table_new_full(g_str_hash, g_str_equal, free, free);
 	struct desktop_vec apps = desktop_vec_create();
- 	for (size_t i = 0; i < paths.count; i++) {
+	for (size_t i = 0; i < paths.count; i++) {
 		char *path_entry = paths.buf[i].string;
 		char *tree[2] = { path_entry, NULL };
 		size_t prefix_len = strlen(path_entry);
@@ -191,10 +165,9 @@ struct desktop_vec drun_generate(void)
 			} else {
 				free(id);
 			}
-
 		}
 		fts_close(fts);
- 	}
+	}
 
 	/* Parse the remaining files into our desktop_vec. */
 	g_hash_table_foreach(id_hash, parse_desktop_file, &apps);
@@ -250,7 +223,8 @@ struct desktop_vec drun_generate_cached()
 	}
 
 	log_debug("Retrieving application dirs.\n");
-	struct string_vec application_path = get_application_paths();;
+	struct string_vec application_path = get_application_paths();
+	;
 
 	/* The cache exists, so check if it's still in date */
 	bool out_of_date = false;
@@ -329,11 +303,16 @@ void drun_print(const char *filename, const char *terminal_command)
 			case 'i':
 				if (g_key_file_has_key(file, group, "Icon", NULL)) {
 					string_vec_add(&pieces, "--icon ");
-					string_vec_add(&pieces, g_key_file_get_string(file, group, "Icon", NULL));
+					string_vec_add(
+						&pieces,
+						g_key_file_get_string(file, group, "Icon", NULL));
 				}
 				break;
 			case 'c':
-				string_vec_add(&pieces, g_key_file_get_locale_string(file, group, "Name", NULL, NULL));
+				string_vec_add(
+					&pieces,
+					g_key_file_get_locale_string(
+						file, group, "Name", NULL, NULL));
 				break;
 			case 'k':
 				string_vec_add(&pieces, filename);
@@ -345,10 +324,10 @@ void drun_print(const char *filename, const char *terminal_command)
 	}
 	string_vec_add(&pieces, last);
 
-        /*
-         * If this is a terminal application, the command line needs to be
-         * preceded by the terminal command.
-         */
+	/*
+	 * If this is a terminal application, the command line needs to be
+	 * preceded by the terminal command.
+	 */
 	bool terminal = g_key_file_get_boolean(file, group, "Terminal", NULL);
 	if (terminal) {
 		if (terminal_command[0] == '\0') {
@@ -361,8 +340,8 @@ void drun_print(const char *filename, const char *terminal_command)
 		}
 	}
 
-        /* Build the command line from our vector. */
-        for (size_t i = 0; i < pieces.count; i++) {
+	/* Build the command line from our vector. */
+	for (size_t i = 0; i < pieces.count; i++) {
 		fputs(pieces.buf[i].string, stdout);
 	}
 	fputc('\n', stdout);
@@ -382,10 +361,10 @@ void drun_launch(const char *filename)
 		log_error("Failed to launch %s.\n", filename);
 		log_error("%s.\n", err->message);
 		log_error(
-				"If this is a terminal issue, you can use `--drun-launch=false`,\n"
-				"         and pass your preferred terminal command to `--terminal`.\n"
-				"         For more information, see https://gitlab.gnome.org/GNOME/glib/-/issues/338\n"
-				"         and https://github.com/philj56/tofi/issues/46.\n");
+			"If this is a terminal issue, you can use `--drun-launch=false`,\n"
+			"         and pass your preferred terminal command to `--terminal`.\n"
+			"         For more information, see https://gitlab.gnome.org/GNOME/glib/-/issues/338\n"
+			"         and https://github.com/philj56/tofi/issues/46.\n");
 	}
 
 	g_clear_error(&err);
@@ -393,10 +372,10 @@ void drun_launch(const char *filename)
 	g_object_unref(info);
 }
 
-static int cmpscorep(const void *restrict a, const void *restrict b)
+static int cmpscorep(const void * restrict a, const void * restrict b)
 {
-	struct desktop_entry *restrict app1 = (struct desktop_entry *)a;
-	struct desktop_entry *restrict app2 = (struct desktop_entry *)b;
+	struct desktop_entry * restrict app1 = (struct desktop_entry *)a;
+	struct desktop_entry * restrict app2 = (struct desktop_entry *)b;
 	return app2->history_score - app1->history_score;
 }
 

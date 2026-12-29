@@ -9,6 +9,9 @@ enum matching_algorithm {
 	MATCHING_ALGORITHM_FUZZY
 };
 
-int32_t match_words(enum matching_algorithm algorithm, const char *restrict patterns, const char *restrict str);
+int32_t match_words(
+	enum matching_algorithm algorithm,
+	const char * restrict patterns,
+	const char * restrict str);
 
 #endif /* MATCHING_H */

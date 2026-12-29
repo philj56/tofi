@@ -1,3 +1,8 @@
+#include "string_vec.h"
+#include "history.h"
+#include "matching.h"
+#include "unicode.h"
+#include "xmalloc.h"
 #include <glib.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -5,16 +10,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
-#include "history.h"
-#include "matching.h"
-#include "string_vec.h"
-#include "unicode.h"
-#include "xmalloc.h"
 
-static int cmpstringp(const void *restrict a, const void *restrict b)
+static int cmpstringp(const void * restrict a, const void * restrict b)
 {
-	struct scored_string *restrict str1 = (struct scored_string *)a;
-	struct scored_string *restrict str2 = (struct scored_string *)b;
+	struct scored_string * restrict str1 = (struct scored_string *)a;
+	struct scored_string * restrict str2 = (struct scored_string *)b;
 
 	/*
 	 * Ensure any NULL strings are shoved to the end.
@@ -28,20 +28,20 @@ static int cmpstringp(const void *restrict a, const void *restrict b)
 	return strcmp(str1->string, str2->string);
 }
 
-static int cmpscorep(const void *restrict a, const void *restrict b)
+static int cmpscorep(const void * restrict a, const void * restrict b)
 {
-	struct scored_string *restrict str1 = (struct scored_string *)a;
-	struct scored_string *restrict str2 = (struct scored_string *)b;
+	struct scored_string * restrict str1 = (struct scored_string *)a;
+	struct scored_string * restrict str2 = (struct scored_string *)b;
 
 	int hist_diff = str2->history_score - str1->history_score;
 	int search_diff = str2->search_score - str1->search_score;
 	return hist_diff + search_diff;
 }
 
-static int cmphistoryp(const void *restrict a, const void *restrict b)
+static int cmphistoryp(const void * restrict a, const void * restrict b)
 {
-	struct scored_string *restrict str1 = (struct scored_string *)a;
-	struct scored_string *restrict str2 = (struct scored_string *)b;
+	struct scored_string * restrict str1 = (struct scored_string *)a;
+	struct scored_string * restrict str2 = (struct scored_string *)b;
 
 	return str2->history_score - str1->history_score;
 }
@@ -66,7 +66,7 @@ struct string_ref_vec string_ref_vec_create(void)
 	return vec;
 }
 
-void string_vec_destroy(struct string_vec *restrict vec)
+void string_vec_destroy(struct string_vec * restrict vec)
 {
 	for (size_t i = 0; i < vec->count; i++) {
 		free(vec->buf[i].string);
@@ -74,12 +74,12 @@ void string_vec_destroy(struct string_vec *restrict vec)
 	free(vec->buf);
 }
 
-void string_ref_vec_destroy(struct string_ref_vec *restrict vec)
+void string_ref_vec_destroy(struct string_ref_vec * restrict vec)
 {
 	free(vec->buf);
 }
 
-struct string_ref_vec string_ref_vec_copy(const struct string_ref_vec *restrict vec)
+struct string_ref_vec string_ref_vec_copy(const struct string_ref_vec * restrict vec)
 {
 	struct string_ref_vec copy = {
 		.count = vec->count,
@@ -96,7 +96,7 @@ struct string_ref_vec string_ref_vec_copy(const struct string_ref_vec *restrict 
 	return copy;
 }
 
-void string_vec_add(struct string_vec *restrict vec, const char *restrict str)
+void string_vec_add(struct string_vec * restrict vec, const char * restrict str)
 {
 	if (!utf8_validate(str)) {
 		return;
@@ -114,7 +114,7 @@ void string_vec_add(struct string_vec *restrict vec, const char *restrict str)
 	vec->count++;
 }
 
-void string_ref_vec_add(struct string_ref_vec *restrict vec, char *restrict str)
+void string_ref_vec_add(struct string_ref_vec * restrict vec, char * restrict str)
 {
 	if (vec->count == vec->size) {
 		vec->size *= 2;
@@ -126,12 +126,12 @@ void string_ref_vec_add(struct string_ref_vec *restrict vec, char *restrict str)
 	vec->count++;
 }
 
-void string_vec_sort(struct string_vec *restrict vec)
+void string_vec_sort(struct string_vec * restrict vec)
 {
 	qsort(vec->buf, vec->count, sizeof(vec->buf[0]), cmpstringp);
 }
 
-void string_ref_vec_history_sort(struct string_ref_vec *restrict vec, struct history *history)
+void string_ref_vec_history_sort(struct string_ref_vec * restrict vec, struct history *history)
 {
 	/*
 	 * To find elements without assuming the vector is pre-sorted, we use a
@@ -154,13 +154,13 @@ void string_ref_vec_history_sort(struct string_ref_vec *restrict vec, struct his
 	qsort(vec->buf, vec->count, sizeof(vec->buf[0]), cmphistoryp);
 }
 
-void string_vec_uniq(struct string_vec *restrict vec)
+void string_vec_uniq(struct string_vec * restrict vec)
 {
 	size_t count = vec->count;
 	for (size_t i = 1; i < vec->count; i++) {
-		if (!strcmp(vec->buf[i].string, vec->buf[i-1].string)) {
-			free(vec->buf[i-1].string);
-			vec->buf[i-1].string = NULL;
+		if (!strcmp(vec->buf[i].string, vec->buf[i - 1].string)) {
+			free(vec->buf[i - 1].string);
+			vec->buf[i - 1].string = NULL;
 			count--;
 		}
 	}
@@ -168,20 +168,21 @@ void string_vec_uniq(struct string_vec *restrict vec)
 	vec->count = count;
 }
 
-struct scored_string *string_vec_find_sorted(struct string_vec *restrict vec, const char * str)
+struct scored_string *string_vec_find_sorted(struct string_vec * restrict vec, const char *str)
 {
 	return bsearch(&str, vec->buf, vec->count, sizeof(vec->buf[0]), cmpstringp);
 }
 
-struct scored_string_ref *string_ref_vec_find_sorted(struct string_ref_vec *restrict vec, const char * str)
+struct scored_string_ref *string_ref_vec_find_sorted(
+	struct string_ref_vec * restrict vec, const char *str)
 {
 	return bsearch(&str, vec->buf, vec->count, sizeof(vec->buf[0]), cmpstringp);
 }
 
 struct string_ref_vec string_ref_vec_filter(
-		const struct string_ref_vec *restrict vec,
-		const char *restrict substr,
-		enum matching_algorithm algorithm)
+	const struct string_ref_vec * restrict vec,
+	const char * restrict substr,
+	enum matching_algorithm algorithm)
 {
 	if (substr[0] == '\0') {
 		return string_ref_vec_copy(vec);

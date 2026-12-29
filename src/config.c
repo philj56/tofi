@@ -1,3 +1,11 @@
+#include "config.h"
+#include "color.h"
+#include "log.h"
+#include "nelem.h"
+#include "scale.h"
+#include "tofi.h"
+#include "unicode.h"
+#include "xmalloc.h"
 #include <ctype.h>
 #include <errno.h>
 #include <libgen.h>
@@ -5,14 +13,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include "tofi.h"
-#include "color.h"
-#include "config.h"
-#include "log.h"
-#include "nelem.h"
-#include "scale.h"
-#include "unicode.h"
-#include "xmalloc.h"
 
 /* Maximum number of config file errors before we give up */
 #define MAX_ERRORS 5
@@ -21,9 +21,10 @@
 #define MAX_RECURSION 32
 
 /* Anyone with a 10M config file is doing something very wrong */
-#define MAX_CONFIG_SIZE (10*1024*1024)
+#define MAX_CONFIG_SIZE (10 * 1024 * 1024)
 
 /* Convenience macros for anchor combinations */
+/* clang-format off */
 #define ANCHOR_TOP_LEFT (\
 		ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP \
 		| ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT \
@@ -66,6 +67,7 @@
 		| ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT \
 		| ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT \
 		)
+/* clang-format on */
 
 struct uint32_percent {
 	uint32_t value;
@@ -73,39 +75,48 @@ struct uint32_percent {
 };
 
 static char *strip(const char *str);
-static bool parse_option(struct tofi *tofi, const char *filename, size_t lineno, const char *option, const char *value);
+static bool parse_option(
+	struct tofi *tofi,
+	const char *filename,
+	size_t lineno,
+	const char *option,
+	const char *value);
 static char *get_config_path(void);
 static uint32_t fixup_percentage(uint32_t value, uint32_t base, bool is_percent);
 
 static uint32_t parse_anchor(const char *filename, size_t lineno, const char *str, bool *err);
-static enum cursor_style parse_cursor_style(const char *filename, size_t lineno, const char *str, bool *err);
-static enum matching_algorithm parse_matching_algorithm(const char *filename, size_t lineno, const char *str, bool *err);
+static enum cursor_style parse_cursor_style(
+	const char *filename, size_t lineno, const char *str, bool *err);
+static enum matching_algorithm parse_matching_algorithm(
+	const char *filename, size_t lineno, const char *str, bool *err);
 
 static bool parse_bool(const char *filename, size_t lineno, const char *str, bool *err);
 static uint32_t parse_char(const char *filename, size_t lineno, const char *str, bool *err);
 static struct color parse_color(const char *filename, size_t lineno, const char *str, bool *err);
 static uint32_t parse_uint32(const char *filename, size_t lineno, const char *str, bool *err);
 static int32_t parse_int32(const char *filename, size_t lineno, const char *str, bool *err);
-static struct uint32_percent parse_uint32_percent(const char *filename, size_t lineno, const char *str, bool *err);
-static struct directional parse_directional(const char *filename, size_t lineno, const char *str, bool *err);
+static struct uint32_percent parse_uint32_percent(
+	const char *filename, size_t lineno, const char *str, bool *err);
+static struct directional parse_directional(
+	const char *filename, size_t lineno, const char *str, bool *err);
 
 /*
  * Function-like macro. Yuck.
  */
-#define PARSE_ERROR_NO_ARGS(filename, lineno, fmt) \
-	if ((lineno) > 0) {\
-		log_error("%s: line %zu: ", (filename), (lineno));\
-		log_append_error((fmt)); \
-	} else {\
-		log_error((fmt)); \
+#define PARSE_ERROR_NO_ARGS(filename, lineno, fmt)                 \
+	if ((lineno) > 0) {                                        \
+		log_error("%s: line %zu: ", (filename), (lineno)); \
+		log_append_error((fmt));                           \
+	} else {                                                   \
+		log_error((fmt));                                  \
 	}
 
-#define PARSE_ERROR(filename, lineno, fmt, ...) \
-	if ((lineno) > 0) {\
-		log_error("%s: line %zu: ", (filename), (lineno));\
-		log_append_error((fmt), __VA_ARGS__); \
-	} else {\
-		log_error((fmt), __VA_ARGS__); \
+#define PARSE_ERROR(filename, lineno, fmt, ...)                    \
+	if ((lineno) > 0) {                                        \
+		log_error("%s: line %zu: ", (filename), (lineno)); \
+		log_append_error((fmt), __VA_ARGS__);              \
+	} else {                                                   \
+		log_error((fmt), __VA_ARGS__);                     \
 	}
 
 void config_load(struct tofi *tofi, const char *filename)
@@ -125,7 +136,10 @@ void config_load(struct tofi *tofi, const char *filename)
 	static uint8_t recursion_depth = 0;
 	recursion_depth++;
 	if (recursion_depth > MAX_RECURSION) {
-		log_error("Refusing to load %s, recursion too deep (>%u layers).\n", filename, MAX_RECURSION);
+		log_error(
+			"Refusing to load %s, recursion too deep (>%u layers).\n",
+			filename,
+			MAX_RECURSION);
 		recursion_depth--;
 		return;
 	}
@@ -151,7 +165,9 @@ void config_load(struct tofi *tofi, const char *filename)
 			goto CLEANUP_FILENAME;
 		}
 		if (ssize > MAX_CONFIG_SIZE) {
-			log_error("Config file too big (> %d MiB)! Are you sure it's a file?\n", MAX_CONFIG_SIZE / 1024 / 1024);
+			log_error(
+				"Config file too big (> %d MiB)! Are you sure it's a file?\n",
+				MAX_CONFIG_SIZE / 1024 / 1024);
 			fclose(fp);
 			goto CLEANUP_FILENAME;
 		}
@@ -186,7 +202,7 @@ void config_load(struct tofi *tofi, const char *filename)
 	char *copy_pos = config_copy;
 	size_t lineno = 1;
 	size_t num_errs = 0;
-	for (char *str1 = config; ; str1 = NULL, saveptr2 = NULL) {
+	for (char *str1 = config;; str1 = NULL, saveptr2 = NULL) {
 		if (num_errs > MAX_ERRORS) {
 			log_error("Too many config file errors (>%u), giving up.\n", MAX_ERRORS);
 			break;
@@ -243,14 +259,22 @@ void config_load(struct tofi *tofi, const char *filename)
 		}
 		char *value = strtok_r(NULL, "\r\n", &saveptr2);
 		if (!value) {
-			PARSE_ERROR(filename, lineno, "Config option \"%s\" missing value.\n", option_stripped);
+			PARSE_ERROR(
+				filename,
+				lineno,
+				"Config option \"%s\" missing value.\n",
+				option_stripped);
 			num_errs++;
 			free(option_stripped);
 			continue;
 		}
 		char *value_stripped = strip(value);
 		if (!value_stripped) {
-			PARSE_ERROR(filename, lineno, "Config option \"%s\" missing value.\n", option_stripped);
+			PARSE_ERROR(
+				filename,
+				lineno,
+				"Config option \"%s\" missing value.\n",
+				option_stripped);
 			num_errs++;
 			free(option_stripped);
 			continue;
@@ -302,7 +326,12 @@ char *strip(const char *str)
 	return buf;
 }
 
-bool parse_option(struct tofi *tofi, const char *filename, size_t lineno, const char *option, const char *value)
+bool parse_option(
+	struct tofi *tofi,
+	const char *filename,
+	size_t lineno,
+	const char *option,
+	const char *value)
 {
 	bool err = false;
 	struct uint32_percent percent;
@@ -338,22 +367,43 @@ bool parse_option(struct tofi *tofi, const char *filename, size_t lineno, const 
 		snprintf(tofi->target_output_name, N_ELEM(tofi->target_output_name), "%s", value);
 	} else if (strcasecmp(option, "font") == 0) {
 		if ((strlen(value) > 2) && (value[0] == '~') && (value[1] == '/')) {
-			snprintf(tofi->window.entry.font_name, N_ELEM(tofi->window.entry.font_name), "%s%s", getenv("HOME"), &(value[1]));
+			snprintf(
+				tofi->window.entry.font_name,
+				N_ELEM(tofi->window.entry.font_name),
+				"%s%s",
+				getenv("HOME"),
+				&(value[1]));
 		} else {
-			snprintf(tofi->window.entry.font_name, N_ELEM(tofi->window.entry.font_name), "%s", value);
+			snprintf(
+				tofi->window.entry.font_name,
+				N_ELEM(tofi->window.entry.font_name),
+				"%s",
+				value);
 		}
 	} else if (strcasecmp(option, "font-size") == 0) {
-		uint32_t val =  parse_uint32(filename, lineno, value, &err);
+		uint32_t val = parse_uint32(filename, lineno, value, &err);
 		if (val == 0) {
 			err = true;
-			PARSE_ERROR(filename, lineno, "Option \"%s\" must be greater than 0.\n", option);
+			PARSE_ERROR(
+				filename,
+				lineno,
+				"Option \"%s\" must be greater than 0.\n",
+				option);
 		} else {
 			tofi->window.entry.font_size = val;
 		}
 	} else if (strcasecmp(option, "font-features") == 0) {
-		snprintf(tofi->window.entry.font_features, N_ELEM(tofi->window.entry.font_features), "%s", value);
+		snprintf(
+			tofi->window.entry.font_features,
+			N_ELEM(tofi->window.entry.font_features),
+			"%s",
+			value);
 	} else if (strcasecmp(option, "font-variations") == 0) {
-		snprintf(tofi->window.entry.font_variations, N_ELEM(tofi->window.entry.font_variations), "%s", value);
+		snprintf(
+			tofi->window.entry.font_variations,
+			N_ELEM(tofi->window.entry.font_variations),
+			"%s",
+			value);
 	} else if (strcasecmp(option, "num-results") == 0) {
 		uint32_t val = parse_uint32(filename, lineno, value, &err);
 		if (!err) {
@@ -403,7 +453,11 @@ bool parse_option(struct tofi *tofi, const char *filename, size_t lineno, const 
 			tofi->window.entry.cursor_theme.thickness_specified = true;
 		}
 	} else if (strcasecmp(option, "prompt-text") == 0) {
-		snprintf(tofi->window.entry.prompt_text, N_ELEM(tofi->window.entry.prompt_text), "%s", value);
+		snprintf(
+			tofi->window.entry.prompt_text,
+			N_ELEM(tofi->window.entry.prompt_text),
+			"%s",
+			value);
 	} else if (strcasecmp(option, "prompt-padding") == 0) {
 		uint32_t val = parse_uint32(filename, lineno, value, &err);
 		if (!err) {
@@ -434,7 +488,11 @@ bool parse_option(struct tofi *tofi, const char *filename, size_t lineno, const 
 			tofi->window.entry.prompt_theme.radius_specified = true;
 		}
 	} else if (strcasecmp(option, "placeholder-text") == 0) {
-		snprintf(tofi->window.entry.placeholder_text, N_ELEM(tofi->window.entry.placeholder_text), "%s", value);
+		snprintf(
+			tofi->window.entry.placeholder_text,
+			N_ELEM(tofi->window.entry.placeholder_text),
+			"%s",
+			value);
 	} else if (strcasecmp(option, "placeholder-color") == 0) {
 		struct color val = parse_color(filename, lineno, value, &err);
 		if (!err) {
@@ -568,7 +626,8 @@ bool parse_option(struct tofi *tofi, const char *filename, size_t lineno, const 
 			tofi->window.entry.selection_highlight_color = val;
 		}
 	} else if (strcasecmp(option, "selection-padding") == 0) {
-		log_warning("The \"selection-padding\" option is deprecated, and will be removed in future. Please switch to \"selection-background-padding\".\n");
+		log_warning(
+			"The \"selection-padding\" option is deprecated, and will be removed in future. Please switch to \"selection-background-padding\".\n");
 		int32_t val = parse_int32(filename, lineno, value, &err);
 		if (!err) {
 			tofi->window.entry.selection_theme.padding.left = val;
@@ -686,12 +745,14 @@ bool parse_option(struct tofi *tofi, const char *filename, size_t lineno, const 
 	} else if (strcasecmp(option, "history-file") == 0) {
 		snprintf(tofi->history_file, N_ELEM(tofi->history_file), "%s", value);
 	} else if (strcasecmp(option, "matching-algorithm") == 0) {
-		enum matching_algorithm val = parse_matching_algorithm(filename, lineno, value, &err);
+		enum matching_algorithm val = parse_matching_algorithm(
+			filename, lineno, value, &err);
 		if (!err) {
-			tofi->matching_algorithm= val;
+			tofi->matching_algorithm = val;
 		}
 	} else if (strcasecmp(option, "fuzzy-match") == 0) {
-		log_warning("The \"fuzzy-match\" option is deprecated, and may be removed in future. Please switch to \"matching-algorithm\".\n");
+		log_warning(
+			"The \"fuzzy-match\" option is deprecated, and may be removed in future. Please switch to \"matching-algorithm\".\n");
 		bool val = parse_bool(filename, lineno, value, &err);
 		if (!err) {
 			if (val) {
@@ -721,8 +782,8 @@ bool parse_option(struct tofi *tofi, const char *filename, size_t lineno, const 
 	} else if (strcasecmp(option, "hidden-character") == 0) {
 		uint32_t ch = parse_char(filename, lineno, value, &err);
 		if (!err) {
-			tofi->window.entry.hidden_character_utf8_length = 
-				utf32_to_utf8(ch, tofi->window.entry.hidden_character_utf8);
+			tofi->window.entry.hidden_character_utf8_length = utf32_to_utf8(
+				ch, tofi->window.entry.hidden_character_utf8);
 		}
 	} else if (strcasecmp(option, "physical-keybindings") == 0) {
 		bool val = parse_bool(filename, lineno, value, &err);
@@ -735,8 +796,9 @@ bool parse_option(struct tofi *tofi, const char *filename, size_t lineno, const 
 			tofi->drun_launch = val;
 		}
 	} else if (strcasecmp(option, "drun-print-exec") == 0) {
-		log_warning("drun-print-exec is deprecated, as it is now always true.\n"
-				"           This option may be removed in a future version of tofi.\n");
+		log_warning(
+			"drun-print-exec is deprecated, as it is now always true.\n"
+			"           This option may be removed in a future version of tofi.\n");
 	} else if (strcasecmp(option, "terminal") == 0) {
 		snprintf(tofi->default_terminal, N_ELEM(tofi->default_terminal), "%s", value);
 	} else if (strcasecmp(option, "hint-font") == 0) {
@@ -807,37 +869,29 @@ void config_fixup_values(struct tofi *tofi)
 	}
 
 	tofi->window.margin_top = fixup_percentage(
-			tofi->window.margin_top,
-			base_height,
-			tofi->window.margin_top_is_percent);
+		tofi->window.margin_top, base_height, tofi->window.margin_top_is_percent);
 	tofi->window.margin_bottom = fixup_percentage(
-			tofi->window.margin_bottom,
-			base_height,
-			tofi->window.margin_bottom_is_percent);
+		tofi->window.margin_bottom, base_height, tofi->window.margin_bottom_is_percent);
 	tofi->window.margin_left = fixup_percentage(
-			tofi->window.margin_left,
-			base_width,
-			tofi->window.margin_left_is_percent);
+		tofi->window.margin_left, base_width, tofi->window.margin_left_is_percent);
 	tofi->window.margin_right = fixup_percentage(
-			tofi->window.margin_right,
-			base_width,
-			tofi->window.margin_right_is_percent);
+		tofi->window.margin_right, base_width, tofi->window.margin_right_is_percent);
 	tofi->window.entry.padding_top = fixup_percentage(
-			tofi->window.entry.padding_top,
-			base_height,
-			tofi->window.entry.padding_top_is_percent);
+		tofi->window.entry.padding_top,
+		base_height,
+		tofi->window.entry.padding_top_is_percent);
 	tofi->window.entry.padding_bottom = fixup_percentage(
-			tofi->window.entry.padding_bottom,
-			base_height,
-			tofi->window.entry.padding_bottom_is_percent);
+		tofi->window.entry.padding_bottom,
+		base_height,
+		tofi->window.entry.padding_bottom_is_percent);
 	tofi->window.entry.padding_left = fixup_percentage(
-			tofi->window.entry.padding_left,
-			base_width,
-			tofi->window.entry.padding_left_is_percent);
+		tofi->window.entry.padding_left,
+		base_width,
+		tofi->window.entry.padding_left_is_percent);
 	tofi->window.entry.padding_right = fixup_percentage(
-			tofi->window.entry.padding_right,
-			base_width,
-			tofi->window.entry.padding_right_is_percent);
+		tofi->window.entry.padding_right,
+		base_width,
+		tofi->window.entry.padding_right_is_percent);
 
 	/*
 	 * Window width and height are a little special. We're only going to be
@@ -846,13 +900,9 @@ void config_fixup_values(struct tofi *tofi)
 	 * scaled size).
 	 */
 	tofi->window.width = fixup_percentage(
-			tofi->window.width,
-			tofi->output_width,
-			tofi->window.width_is_percent);
+		tofi->window.width, tofi->output_width, tofi->window.width_is_percent);
 	tofi->window.height = fixup_percentage(
-			tofi->window.height,
-			tofi->output_height,
-			tofi->window.height_is_percent);
+		tofi->window.height, tofi->output_height, tofi->window.height_is_percent);
 	if (tofi->window.width_is_percent || !tofi->use_scale) {
 		tofi->window.width = scale_apply_inverse(tofi->window.width, scale);
 	}
@@ -867,24 +917,23 @@ void config_fixup_values(struct tofi *tofi)
 			case ANCHOR_TOP:
 			case ANCHOR_BOTTOM:
 				tofi->window.exclusive_zone = fixup_percentage(
-						tofi->window.exclusive_zone,
-						base_height,
-						tofi->window.exclusive_zone_is_percent);
+					tofi->window.exclusive_zone,
+					base_height,
+					tofi->window.exclusive_zone_is_percent);
 				break;
 			case ANCHOR_LEFT:
 			case ANCHOR_RIGHT:
 				tofi->window.exclusive_zone = fixup_percentage(
-						tofi->window.exclusive_zone,
-						base_width,
-						tofi->window.exclusive_zone_is_percent);
+					tofi->window.exclusive_zone,
+					base_width,
+					tofi->window.exclusive_zone_is_percent);
 				break;
 			default:
 				/*
 				 * Exclusive zone >0 is meaningless for other
 				 * anchor positions.
 				 */
-				tofi->window.exclusive_zone =
-					MIN(tofi->window.exclusive_zone, 0);
+				tofi->window.exclusive_zone = MIN(tofi->window.exclusive_zone, 0);
 				break;
 		}
 	}
@@ -951,7 +1000,7 @@ uint32_t parse_char(const char *filename, size_t lineno, const char *str, bool *
 
 uint32_t parse_anchor(const char *filename, size_t lineno, const char *str, bool *err)
 {
-	if(strcasecmp(str, "top-left") == 0) {
+	if (strcasecmp(str, "top-left") == 0) {
 		return ANCHOR_TOP_LEFT;
 	}
 	if (strcasecmp(str, "top") == 0) {
@@ -985,15 +1034,16 @@ uint32_t parse_anchor(const char *filename, size_t lineno, const char *str, bool
 	return 0;
 }
 
-enum cursor_style parse_cursor_style(const char *filename, size_t lineno, const char *str, bool *err)
+enum cursor_style parse_cursor_style(
+	const char *filename, size_t lineno, const char *str, bool *err)
 {
-	if(strcasecmp(str, "bar") == 0) {
+	if (strcasecmp(str, "bar") == 0) {
 		return CURSOR_STYLE_BAR;
 	}
-	if(strcasecmp(str, "block") == 0) {
+	if (strcasecmp(str, "block") == 0) {
 		return CURSOR_STYLE_BLOCK;
 	}
-	if(strcasecmp(str, "underscore") == 0) {
+	if (strcasecmp(str, "underscore") == 0) {
 		return CURSOR_STYLE_UNDERSCORE;
 	}
 	PARSE_ERROR(filename, lineno, "Invalid cursor style \"%s\".\n", str);
@@ -1003,15 +1053,16 @@ enum cursor_style parse_cursor_style(const char *filename, size_t lineno, const 
 	return 0;
 }
 
-enum matching_algorithm parse_matching_algorithm(const char *filename, size_t lineno, const char *str, bool *err)
+enum matching_algorithm parse_matching_algorithm(
+	const char *filename, size_t lineno, const char *str, bool *err)
 {
-	if(strcasecmp(str, "normal") == 0) {
+	if (strcasecmp(str, "normal") == 0) {
 		return MATCHING_ALGORITHM_NORMAL;
 	}
-	if(strcasecmp(str, "fuzzy") == 0) {
+	if (strcasecmp(str, "fuzzy") == 0) {
 		return MATCHING_ALGORITHM_FUZZY;
 	}
-	if(strcasecmp(str, "prefix") == 0) {
+	if (strcasecmp(str, "prefix") == 0) {
 		return MATCHING_ALGORITHM_PREFIX;
 	}
 	PARSE_ERROR(filename, lineno, "Invalid matching algorithm \"%s\".\n", str);
@@ -1071,7 +1122,8 @@ int32_t parse_int32(const char *filename, size_t lineno, const char *str, bool *
 	return ret;
 }
 
-struct uint32_percent parse_uint32_percent(const char *filename, size_t lineno, const char *str, bool *err)
+struct uint32_percent parse_uint32_percent(
+	const char *filename, size_t lineno, const char *str, bool *err)
 {
 	errno = 0;
 	char *endptr;
@@ -1093,10 +1145,11 @@ struct uint32_percent parse_uint32_percent(const char *filename, size_t lineno, 
 			percent = true;
 		}
 	}
-	return (struct uint32_percent){ val, percent };
+	return (struct uint32_percent) { val, percent };
 }
 
-struct directional parse_directional(const char *filename, size_t lineno, const char *str, bool *err)
+struct directional parse_directional(
+	const char *filename, size_t lineno, const char *str, bool *err)
 {
 	/* One extra value to act as a sentinel for too many values in str. */
 	int32_t values[5];
@@ -1115,7 +1168,7 @@ struct directional parse_directional(const char *filename, size_t lineno, const 
 	}
 	free(tmp);
 
-	struct directional ret = {0};
+	struct directional ret = { 0 };
 	if (err && *err) {
 		return ret;
 	}
@@ -1156,7 +1209,11 @@ struct directional parse_directional(const char *filename, size_t lineno, const 
 			};
 			break;
 		default:
-			PARSE_ERROR(filename, lineno, "Too many values in \"%s\" for directional.\n", str);
+			PARSE_ERROR(
+				filename,
+				lineno,
+				"Too many values in \"%s\" for directional.\n",
+				str);
 			if (err) {
 				*err = true;
 			}

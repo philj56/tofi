@@ -1,3 +1,5 @@
+#include "log.h"
+#include "xmalloc.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <stdbool.h>
@@ -5,14 +7,13 @@
 #include <string.h>
 #include <sys/file.h>
 #include <sys/stat.h>
-#include "log.h"
-#include "xmalloc.h"
 
 static const char *default_cache_dir = ".cache/";
 static const char *lock_filename = "tofi.lock";
 
 [[nodiscard("memory leaked")]]
-static char *get_lock_path() {
+static char *get_lock_path()
+{
 	char *lock_name = NULL;
 	const char *runtime_path = getenv("XDG_RUNTIME_DIR");
 	if (runtime_path == NULL) {
@@ -24,27 +25,14 @@ static char *get_lock_path() {
 			log_error("Couldn't retrieve HOME from environment.\n");
 			return NULL;
 		}
-		size_t len = strlen(home) + 1
-			+ strlen(default_cache_dir) + 1
-			+ strlen(lock_filename) + 1;
+		size_t len = strlen(home) + 1 + strlen(default_cache_dir) + 1
+		             + strlen(lock_filename) + 1;
 		lock_name = xmalloc(len);
-		snprintf(
-			lock_name,
-			len,
-			"%s/%s/%s",
-			home,
-			default_cache_dir,
-			lock_filename);
+		snprintf(lock_name, len, "%s/%s/%s", home, default_cache_dir, lock_filename);
 	} else {
-		size_t len = strlen(runtime_path) + 1
-			+ strlen(lock_filename) + 1;
+		size_t len = strlen(runtime_path) + 1 + strlen(lock_filename) + 1;
 		lock_name = xmalloc(len);
-		snprintf(
-			lock_name,
-			len,
-			"%s/%s",
-			runtime_path,
-			lock_filename);
+		snprintf(lock_name, len, "%s/%s", runtime_path, lock_filename);
 	}
 	return lock_name;
 }
@@ -65,7 +53,7 @@ bool lock_check(void)
 			 */
 			ret = true;
 		}
-        }
+	}
 
 	free(filename);
 	return ret;

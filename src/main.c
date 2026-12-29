@@ -1,3 +1,18 @@
+#include "compgen.h"
+#include "config.h"
+#include "drun.h"
+#include "entry.h"
+#include "input.h"
+#include "lock.h"
+#include "log.h"
+#include "nelem.h"
+#include "scale.h"
+#include "shm.h"
+#include "string_vec.h"
+#include "tofi.h"
+#include "unicode.h"
+#include "viewporter.h"
+#include "xmalloc.h"
 #include <assert.h>
 #include <errno.h>
 #include <getopt.h>
@@ -13,22 +28,6 @@
 #include <wayland-client.h>
 #include <wayland-util.h>
 #include <xkbcommon/xkbcommon.h>
-#include "tofi.h"
-#include "compgen.h"
-#include "drun.h"
-#include "config.h"
-#include "entry.h"
-#include "input.h"
-#include "log.h"
-#include "nelem.h"
-#include "lock.h"
-#include "scale.h"
-#include "shm.h"
-#include "string_vec.h"
-#include "string_vec.h"
-#include "unicode.h"
-#include "viewporter.h"
-#include "xmalloc.h"
 
 #undef MAX
 #undef MIN
@@ -38,7 +37,8 @@
 static const char *mime_type_text_plain = "text/plain";
 static const char *mime_type_text_plain_utf8 = "text/plain;charset=utf-8";
 
-static uint32_t gettime_ms() {
+static uint32_t gettime_ms()
+{
 	struct timespec t;
 	clock_gettime(CLOCK_MONOTONIC, &t);
 
@@ -47,24 +47,20 @@ static uint32_t gettime_ms() {
 	return ms;
 }
 
-
 /* Read all of stdin into a buffer. */
-static char *read_stdin(bool normalize) {
+static char *read_stdin(bool normalize)
+{
 	const size_t block_size = BUFSIZ;
 	size_t num_blocks = 1;
 	size_t buf_size = block_size;
 
 	char *buf = xmalloc(buf_size);
-	for (size_t block = 0; ; block++) {
+	for (size_t block = 0;; block++) {
 		if (block == num_blocks) {
 			num_blocks *= 2;
 			buf = xrealloc(buf, num_blocks * block_size);
 		}
-		size_t bytes_read = fread(
-				&buf[block * block_size],
-				1,
-				block_size,
-				stdin);
+		size_t bytes_read = fread(&buf[block * block_size], 1, block_size, stdin);
 		if (bytes_read != block_size) {
 			if (!feof(stdin) && ferror(stdin)) {
 				log_error("Error reading stdin.\n");
@@ -86,11 +82,11 @@ static char *read_stdin(bool normalize) {
 }
 
 static void zwlr_layer_surface_configure(
-		void *data,
-		struct zwlr_layer_surface_v1 *zwlr_layer_surface,
-		uint32_t serial,
-		uint32_t width,
-		uint32_t height)
+	void *data,
+	struct zwlr_layer_surface_v1 *zwlr_layer_surface,
+	uint32_t serial,
+	uint32_t width,
+	uint32_t height)
 {
 	struct tofi *tofi = data;
 	if (width == 0 || height == 0) {
@@ -113,14 +109,10 @@ static void zwlr_layer_surface_configure(
 		tofi->window.surface.height = height * tofi->window.scale;
 	}
 
-	zwlr_layer_surface_v1_ack_configure(
-			tofi->window.zwlr_layer_surface,
-			serial);
+	zwlr_layer_surface_v1_ack_configure(tofi->window.zwlr_layer_surface, serial);
 }
 
-static void zwlr_layer_surface_close(
-		void *data,
-		struct zwlr_layer_surface_v1 *zwlr_layer_surface)
+static void zwlr_layer_surface_close(void *data, struct zwlr_layer_surface_v1 *zwlr_layer_surface)
 {
 	struct tofi *tofi = data;
 	tofi->closed = true;
@@ -129,15 +121,11 @@ static void zwlr_layer_surface_close(
 
 static const struct zwlr_layer_surface_v1_listener zwlr_layer_surface_listener = {
 	.configure = zwlr_layer_surface_configure,
-	.closed = zwlr_layer_surface_close
+	.closed = zwlr_layer_surface_close,
 };
 
 static void wl_keyboard_keymap(
-		void *data,
-		struct wl_keyboard *wl_keyboard,
-		uint32_t format,
-		int32_t fd,
-		uint32_t size)
+	void *data, struct wl_keyboard *wl_keyboard, uint32_t format, int32_t fd, uint32_t size)
 {
 	struct tofi *tofi = data;
 	assert(format == WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1);
@@ -151,10 +139,10 @@ static void wl_keyboard_keymap(
 	} else {
 		log_debug("Configuring keyboard.\n");
 		struct xkb_keymap *xkb_keymap = xkb_keymap_new_from_string(
-				tofi->xkb_context,
-				map_shm,
-				XKB_KEYMAP_FORMAT_TEXT_V1,
-				XKB_KEYMAP_COMPILE_NO_FLAGS);
+			tofi->xkb_context,
+			map_shm,
+			XKB_KEYMAP_FORMAT_TEXT_V1,
+			XKB_KEYMAP_COMPILE_NO_FLAGS);
 		munmap(map_shm, size);
 		close(fd);
 
@@ -170,31 +158,28 @@ static void wl_keyboard_keymap(
 }
 
 static void wl_keyboard_enter(
-		void *data,
-		struct wl_keyboard *wl_keyboard,
-		uint32_t serial,
-		struct wl_surface *surface,
-		struct wl_array *keys)
+	void *data,
+	struct wl_keyboard *wl_keyboard,
+	uint32_t serial,
+	struct wl_surface *surface,
+	struct wl_array *keys)
 {
 	/* Deliberately left blank */
 }
 
 static void wl_keyboard_leave(
-		void *data,
-		struct wl_keyboard *wl_keyboard,
-		uint32_t serial,
-		struct wl_surface *surface)
+	void *data, struct wl_keyboard *wl_keyboard, uint32_t serial, struct wl_surface *surface)
 {
 	/* Deliberately left blank */
 }
 
 static void wl_keyboard_key(
-		void *data,
-		struct wl_keyboard *wl_keyboard,
-		uint32_t serial,
-		uint32_t time,
-		uint32_t key,
-		uint32_t state)
+	void *data,
+	struct wl_keyboard *wl_keyboard,
+	uint32_t serial,
+	uint32_t time,
+	uint32_t key,
+	uint32_t state)
 {
 	struct tofi *tofi = data;
 
@@ -222,41 +207,30 @@ static void wl_keyboard_key(
 }
 
 static void wl_keyboard_modifiers(
-		void *data,
-		struct wl_keyboard *wl_keyboard,
-		uint32_t serial,
-		uint32_t mods_depressed,
-		uint32_t mods_latched,
-		uint32_t mods_locked,
-		uint32_t group)
+	void *data,
+	struct wl_keyboard *wl_keyboard,
+	uint32_t serial,
+	uint32_t mods_depressed,
+	uint32_t mods_latched,
+	uint32_t mods_locked,
+	uint32_t group)
 {
 	struct tofi *tofi = data;
 	if (tofi->xkb_state == NULL) {
 		return;
 	}
 	xkb_state_update_mask(
-			tofi->xkb_state,
-			mods_depressed,
-			mods_latched,
-			mods_locked,
-			0,
-			0,
-			group);
+		tofi->xkb_state, mods_depressed, mods_latched, mods_locked, 0, 0, group);
 }
 
 static void wl_keyboard_repeat_info(
-		void *data,
-		struct wl_keyboard *wl_keyboard,
-		int32_t rate,
-		int32_t delay)
+	void *data, struct wl_keyboard *wl_keyboard, int32_t rate, int32_t delay)
 {
 	struct tofi *tofi = data;
 	tofi->repeat.rate = rate;
 	tofi->repeat.delay = delay;
 	if (rate > 0) {
-		log_debug("Key repeat every %u ms after %u ms.\n",
-				1000 / rate,
-				delay);
+		log_debug("Key repeat every %u ms after %u ms.\n", 1000 / rate, delay);
 	} else {
 		log_debug("Key repeat disabled.\n");
 	}
@@ -272,12 +246,12 @@ static const struct wl_keyboard_listener wl_keyboard_listener = {
 };
 
 static void wl_pointer_enter(
-		void *data,
-		struct wl_pointer *pointer,
-		uint32_t serial,
-		struct wl_surface *surface,
-		wl_fixed_t surface_x,
-		wl_fixed_t surface_y)
+	void *data,
+	struct wl_pointer *pointer,
+	uint32_t serial,
+	struct wl_surface *surface,
+	wl_fixed_t surface_x,
+	wl_fixed_t surface_y)
 {
 	struct tofi *tofi = data;
 	if (tofi->hide_cursor) {
@@ -287,41 +261,38 @@ static void wl_pointer_enter(
 }
 
 static void wl_pointer_leave(
-		void *data,
-		struct wl_pointer *pointer,
-		uint32_t serial,
-		struct wl_surface *surface)
+	void *data, struct wl_pointer *pointer, uint32_t serial, struct wl_surface *surface)
 {
 	/* Deliberately left blank */
 }
 
 static void wl_pointer_motion(
-		void *data,
-		struct wl_pointer *pointer,
-		uint32_t time,
-		wl_fixed_t surface_x,
-		wl_fixed_t surface_y)
+	void *data,
+	struct wl_pointer *pointer,
+	uint32_t time,
+	wl_fixed_t surface_x,
+	wl_fixed_t surface_y)
 {
 	/* Deliberately left blank */
 }
 
 static void wl_pointer_button(
-		void *data,
-		struct wl_pointer *pointer,
-		uint32_t serial,
-		uint32_t time,
-		uint32_t button,
-		enum wl_pointer_button_state state)
+	void *data,
+	struct wl_pointer *pointer,
+	uint32_t serial,
+	uint32_t time,
+	uint32_t button,
+	enum wl_pointer_button_state state)
 {
 	/* Deliberately left blank */
 }
 
 static void wl_pointer_axis(
-		void *data,
-		struct wl_pointer *pointer,
-		uint32_t time,
-		enum wl_pointer_axis axis,
-		wl_fixed_t value)
+	void *data,
+	struct wl_pointer *pointer,
+	uint32_t time,
+	enum wl_pointer_axis axis,
+	wl_fixed_t value)
 {
 	/* Deliberately left blank */
 }
@@ -332,27 +303,19 @@ static void wl_pointer_frame(void *data, struct wl_pointer *pointer)
 }
 
 static void wl_pointer_axis_source(
-		void *data,
-		struct wl_pointer *pointer,
-		enum wl_pointer_axis_source axis_source)
+	void *data, struct wl_pointer *pointer, enum wl_pointer_axis_source axis_source)
 {
 	/* Deliberately left blank */
 }
 
 static void wl_pointer_axis_stop(
-		void *data,
-		struct wl_pointer *pointer,
-		uint32_t time,
-		enum wl_pointer_axis axis)
+	void *data, struct wl_pointer *pointer, uint32_t time, enum wl_pointer_axis axis)
 {
 	/* Deliberately left blank */
 }
 
 static void wl_pointer_axis_discrete(
-		void *data,
-		struct wl_pointer *pointer,
-		enum wl_pointer_axis axis,
-		int32_t discrete)
+	void *data, struct wl_pointer *pointer, enum wl_pointer_axis axis, int32_t discrete)
 {
 	/* Deliberately left blank */
 }
@@ -366,13 +329,10 @@ static const struct wl_pointer_listener wl_pointer_listener = {
 	.frame = wl_pointer_frame,
 	.axis_source = wl_pointer_axis_source,
 	.axis_stop = wl_pointer_axis_stop,
-	.axis_discrete = wl_pointer_axis_discrete
+	.axis_discrete = wl_pointer_axis_discrete,
 };
 
-static void wl_seat_capabilities(
-		void *data,
-		struct wl_seat *wl_seat,
-		uint32_t capabilities)
+static void wl_seat_capabilities(void *data, struct wl_seat *wl_seat, uint32_t capabilities)
 {
 	struct tofi *tofi = data;
 
@@ -381,10 +341,7 @@ static void wl_seat_capabilities(
 
 	if (have_keyboard && tofi->wl_keyboard == NULL) {
 		tofi->wl_keyboard = wl_seat_get_keyboard(tofi->wl_seat);
-		wl_keyboard_add_listener(
-				tofi->wl_keyboard,
-				&wl_keyboard_listener,
-				tofi);
+		wl_keyboard_add_listener(tofi->wl_keyboard, &wl_keyboard_listener, tofi);
 		log_debug("Got keyboard from seat.\n");
 	} else if (!have_keyboard && tofi->wl_keyboard != NULL) {
 		wl_keyboard_release(tofi->wl_keyboard);
@@ -394,10 +351,7 @@ static void wl_seat_capabilities(
 
 	if (have_pointer && tofi->wl_pointer == NULL) {
 		tofi->wl_pointer = wl_seat_get_pointer(tofi->wl_seat);
-		wl_pointer_add_listener(
-				tofi->wl_pointer,
-				&wl_pointer_listener,
-				tofi);
+		wl_pointer_add_listener(tofi->wl_pointer, &wl_pointer_listener, tofi);
 		log_debug("Got pointer from seat.\n");
 	} else if (!have_pointer && tofi->wl_pointer != NULL) {
 		wl_pointer_release(tofi->wl_pointer);
@@ -417,9 +371,7 @@ static const struct wl_seat_listener wl_seat_listener = {
 };
 
 static void wl_data_offer_offer(
-		void *data,
-		struct wl_data_offer *wl_data_offer,
-		const char *mime_type)
+	void *data, struct wl_data_offer *wl_data_offer, const char *mime_type)
 {
 	struct clipboard *clipboard = data;
 
@@ -434,17 +386,12 @@ static void wl_data_offer_offer(
 }
 
 static void wl_data_offer_source_actions(
-		void *data,
-		struct wl_data_offer *wl_data_offer,
-		uint32_t source_actions)
+	void *data, struct wl_data_offer *wl_data_offer, uint32_t source_actions)
 {
 	/* Deliberately left blank */
 }
 
-static void wl_data_offer_action(
-		void *data,
-		struct wl_data_offer *wl_data_offer,
-		uint32_t action)
+static void wl_data_offer_action(void *data, struct wl_data_offer *wl_data_offer, uint32_t action)
 {
 	/* Deliberately left blank */
 }
@@ -452,71 +399,53 @@ static void wl_data_offer_action(
 static const struct wl_data_offer_listener wl_data_offer_listener = {
 	.offer = wl_data_offer_offer,
 	.source_actions = wl_data_offer_source_actions,
-	.action = wl_data_offer_action
+	.action = wl_data_offer_action,
 };
 
 static void wl_data_device_data_offer(
-		void *data,
-		struct wl_data_device *wl_data_device,
-		struct wl_data_offer *wl_data_offer)
+	void *data, struct wl_data_device *wl_data_device, struct wl_data_offer *wl_data_offer)
 {
 	struct clipboard *clipboard = data;
 	clipboard_reset(clipboard);
 	clipboard->wl_data_offer = wl_data_offer;
-	wl_data_offer_add_listener(
-			wl_data_offer,
-			&wl_data_offer_listener,
-			clipboard);
+	wl_data_offer_add_listener(wl_data_offer, &wl_data_offer_listener, clipboard);
 }
 
 static void wl_data_device_enter(
-		void *data,
-		struct wl_data_device *wl_data_device,
-		uint32_t serial,
-		struct wl_surface *wl_surface,
-		int32_t x,
-		int32_t y,
-		struct wl_data_offer *wl_data_offer)
+	void *data,
+	struct wl_data_device *wl_data_device,
+	uint32_t serial,
+	struct wl_surface *wl_surface,
+	int32_t x,
+	int32_t y,
+	struct wl_data_offer *wl_data_offer)
 {
 	/* Drag-and-drop is just ignored for now. */
-	wl_data_offer_accept(
-			wl_data_offer,
-			serial,
-			NULL);
+	wl_data_offer_accept(wl_data_offer, serial, NULL);
 	wl_data_offer_set_actions(
-			wl_data_offer,
-			WL_DATA_DEVICE_MANAGER_DND_ACTION_NONE,
-			WL_DATA_DEVICE_MANAGER_DND_ACTION_NONE);
+		wl_data_offer,
+		WL_DATA_DEVICE_MANAGER_DND_ACTION_NONE,
+		WL_DATA_DEVICE_MANAGER_DND_ACTION_NONE);
 }
 
-static void wl_data_device_leave(
-		void *data,
-		struct wl_data_device *wl_data_device)
+static void wl_data_device_leave(void *data, struct wl_data_device *wl_data_device)
 {
 	/* Deliberately left blank */
 }
 
 static void wl_data_device_motion(
-		void *data,
-		struct wl_data_device *wl_data_device,
-		uint32_t time,
-		int32_t x,
-		int32_t y)
+	void *data, struct wl_data_device *wl_data_device, uint32_t time, int32_t x, int32_t y)
 {
 	/* Deliberately left blank */
 }
 
-static void wl_data_device_drop(
-		void *data,
-		struct wl_data_device *wl_data_device)
+static void wl_data_device_drop(void *data, struct wl_data_device *wl_data_device)
 {
 	/* Deliberately left blank */
 }
 
 static void wl_data_device_selection(
-		void *data,
-		struct wl_data_device *wl_data_device,
-		struct wl_data_offer *wl_data_offer)
+	void *data, struct wl_data_device *wl_data_device, struct wl_data_offer *wl_data_offer)
 {
 	struct clipboard *clipboard = data;
 	if (wl_data_offer == NULL) {
@@ -534,20 +463,20 @@ static const struct wl_data_device_listener wl_data_device_listener = {
 };
 
 static void output_geometry(
-		void *data,
-		struct wl_output *wl_output,
-		int32_t x,
-		int32_t y,
-		int32_t physical_width,
-		int32_t physical_height,
-		int32_t subpixel,
-		const char *make,
-		const char *model,
-		int32_t transform)
+	void *data,
+	struct wl_output *wl_output,
+	int32_t x,
+	int32_t y,
+	int32_t physical_width,
+	int32_t physical_height,
+	int32_t subpixel,
+	const char *make,
+	const char *model,
+	int32_t transform)
 {
 	struct tofi *tofi = data;
 	struct output_list_element *el;
-	wl_list_for_each(el, &tofi->output_list, link) {
+	wl_list_for_each (el, &tofi->output_list, link) {
 		if (el->wl_output == wl_output) {
 			el->transform = transform;
 		}
@@ -555,16 +484,16 @@ static void output_geometry(
 }
 
 static void output_mode(
-		void *data,
-		struct wl_output *wl_output,
-		uint32_t flags,
-		int32_t width,
-		int32_t height,
-		int32_t refresh)
+	void *data,
+	struct wl_output *wl_output,
+	uint32_t flags,
+	int32_t width,
+	int32_t height,
+	int32_t refresh)
 {
 	struct tofi *tofi = data;
 	struct output_list_element *el;
-	wl_list_for_each(el, &tofi->output_list, link) {
+	wl_list_for_each (el, &tofi->output_list, link) {
 		if (el->wl_output == wl_output) {
 			if (flags & WL_OUTPUT_MODE_CURRENT) {
 				el->width = width;
@@ -574,38 +503,29 @@ static void output_mode(
 	}
 }
 
-static void output_scale(
-		void *data,
-		struct wl_output *wl_output,
-		int32_t factor)
+static void output_scale(void *data, struct wl_output *wl_output, int32_t factor)
 {
 	struct tofi *tofi = data;
 	struct output_list_element *el;
-	wl_list_for_each(el, &tofi->output_list, link) {
+	wl_list_for_each (el, &tofi->output_list, link) {
 		if (el->wl_output == wl_output) {
 			el->scale = factor;
 		}
 	}
 }
 
-static void output_name(
-		void *data,
-		struct wl_output *wl_output,
-		const char *name)
+static void output_name(void *data, struct wl_output *wl_output, const char *name)
 {
 	struct tofi *tofi = data;
 	struct output_list_element *el;
-	wl_list_for_each(el, &tofi->output_list, link) {
+	wl_list_for_each (el, &tofi->output_list, link) {
 		if (el->wl_output == wl_output) {
 			el->name = xstrdup(name);
 		}
 	}
 }
 
-static void output_description(
-		void *data,
-		struct wl_output *wl_output,
-		const char *description)
+static void output_description(void *data, struct wl_output *wl_output, const char *description)
 {
 	/* Deliberately left blank */
 }
@@ -627,100 +547,66 @@ static const struct wl_output_listener wl_output_listener = {
 };
 
 static void registry_global(
-		void *data,
-		struct wl_registry *wl_registry,
-		uint32_t name,
-		const char *interface,
-		uint32_t version)
+	void *data,
+	struct wl_registry *wl_registry,
+	uint32_t name,
+	const char *interface,
+	uint32_t version)
 {
 	struct tofi *tofi = data;
-	//log_debug("Registry %u: %s v%u.\n", name, interface, version);
+	// log_debug("Registry %u: %s v%u.\n", name, interface, version);
 	if (!strcmp(interface, wl_compositor_interface.name)) {
 		tofi->wl_compositor = wl_registry_bind(
-				wl_registry,
-				name,
-				&wl_compositor_interface,
-				4);
+			wl_registry, name, &wl_compositor_interface, 4);
 		log_debug("Bound to compositor %u.\n", name);
 	} else if (!strcmp(interface, wl_seat_interface.name)) {
-		tofi->wl_seat = wl_registry_bind(
-				wl_registry,
-				name,
-				&wl_seat_interface,
-				7);
-		wl_seat_add_listener(
-				tofi->wl_seat,
-				&wl_seat_listener,
-				tofi);
+		tofi->wl_seat = wl_registry_bind(wl_registry, name, &wl_seat_interface, 7);
+		wl_seat_add_listener(tofi->wl_seat, &wl_seat_listener, tofi);
 		log_debug("Bound to seat %u.\n", name);
 	} else if (!strcmp(interface, wl_output_interface.name)) {
 		struct output_list_element *el = xmalloc(sizeof(*el));
 		if (version < 4) {
 			el->name = xstrdup("");
-			log_warning("Using an outdated compositor, "
-					"output selection will not work.\n");
+			log_warning(
+				"Using an outdated compositor, "
+				"output selection will not work.\n");
 		} else {
 			version = 4;
 		}
-		el->wl_output = wl_registry_bind(
-				wl_registry,
-				name,
-				&wl_output_interface,
-				version);
-		wl_output_add_listener(
-				el->wl_output,
-				&wl_output_listener,
-				tofi);
+		el->wl_output = wl_registry_bind(wl_registry, name, &wl_output_interface, version);
+		wl_output_add_listener(el->wl_output, &wl_output_listener, tofi);
 		wl_list_insert(&tofi->output_list, &el->link);
 		log_debug("Bound to output %u.\n", name);
 	} else if (!strcmp(interface, wl_shm_interface.name)) {
-		tofi->wl_shm = wl_registry_bind(
-				wl_registry,
-				name,
-				&wl_shm_interface,
-				1);
+		tofi->wl_shm = wl_registry_bind(wl_registry, name, &wl_shm_interface, 1);
 		log_debug("Bound to shm %u.\n", name);
 	} else if (!strcmp(interface, wl_data_device_manager_interface.name)) {
 		tofi->wl_data_device_manager = wl_registry_bind(
-				wl_registry,
-				name,
-				&wl_data_device_manager_interface,
-				3);
+			wl_registry, name, &wl_data_device_manager_interface, 3);
 		log_debug("Bound to data device manager  %u.\n", name);
 	} else if (!strcmp(interface, zwlr_layer_shell_v1_interface.name)) {
 		if (version < 3) {
-			log_warning("Using an outdated compositor, "
-					"screen anchoring may not work.\n");
+			log_warning(
+				"Using an outdated compositor, "
+				"screen anchoring may not work.\n");
 		} else {
 			version = 3;
 		}
 		tofi->zwlr_layer_shell = wl_registry_bind(
-				wl_registry,
-				name,
-				&zwlr_layer_shell_v1_interface,
-				version);
+			wl_registry, name, &zwlr_layer_shell_v1_interface, version);
 		log_debug("Bound to zwlr_layer_shell_v1 %u.\n", name);
 	} else if (!strcmp(interface, wp_viewporter_interface.name)) {
 		tofi->wp_viewporter = wl_registry_bind(
-				wl_registry,
-				name,
-				&wp_viewporter_interface,
-				1);
+			wl_registry, name, &wp_viewporter_interface, 1);
 		log_debug("Bound to wp_viewporter %u.\n", name);
 	} else if (!strcmp(interface, wp_fractional_scale_manager_v1_interface.name)) {
 		tofi->wp_fractional_scale_manager = wl_registry_bind(
-				wl_registry,
-				name,
-				&wp_fractional_scale_manager_v1_interface,
-				1);
+			wl_registry, name, &wp_fractional_scale_manager_v1_interface, 1);
 		log_debug("Bound to wp_fractional_scale_manager_v1 %u.\n", name);
 	}
 }
 
-static void registry_global_remove(
-		void *data,
-		struct wl_registry *wl_registry,
-		uint32_t name)
+static void registry_global_remove(void *data, struct wl_registry *wl_registry, uint32_t name)
 {
 	/* Deliberately left blank */
 }
@@ -730,25 +616,19 @@ static const struct wl_registry_listener wl_registry_listener = {
 	.global_remove = registry_global_remove,
 };
 
-static void surface_enter(
-		void *data,
-		struct wl_surface *wl_surface,
-		struct wl_output *wl_output)
+static void surface_enter(void *data, struct wl_surface *wl_surface, struct wl_output *wl_output)
 {
 	log_debug("Surface entered output.\n");
 }
 
-static void surface_leave(
-		void *data,
-		struct wl_surface *wl_surface,
-		struct wl_output *wl_output)
+static void surface_leave(void *data, struct wl_surface *wl_surface, struct wl_output *wl_output)
 {
 	/* Deliberately left blank */
 }
 
 static const struct wl_surface_listener wl_surface_listener = {
 	.enter = surface_enter,
-	.leave = surface_leave
+	.leave = surface_leave,
 };
 
 /*
@@ -756,32 +636,26 @@ static const struct wl_surface_listener wl_surface_listener = {
  * select the default output if there's more than one.
  */
 static void dummy_layer_surface_configure(
-		void *data,
-		struct zwlr_layer_surface_v1 *zwlr_layer_surface,
-		uint32_t serial,
-		uint32_t width,
-		uint32_t height)
+	void *data,
+	struct zwlr_layer_surface_v1 *zwlr_layer_surface,
+	uint32_t serial,
+	uint32_t width,
+	uint32_t height)
 {
-	zwlr_layer_surface_v1_ack_configure(
-			zwlr_layer_surface,
-			serial);
+	zwlr_layer_surface_v1_ack_configure(zwlr_layer_surface, serial);
 }
 
-static void dummy_layer_surface_close(
-		void *data,
-		struct zwlr_layer_surface_v1 *zwlr_layer_surface)
+static void dummy_layer_surface_close(void *data, struct zwlr_layer_surface_v1 *zwlr_layer_surface)
 {
 }
 
 static const struct zwlr_layer_surface_v1_listener dummy_layer_surface_listener = {
 	.configure = dummy_layer_surface_configure,
-	.closed = dummy_layer_surface_close
+	.closed = dummy_layer_surface_close,
 };
 
 static void dummy_fractional_scale_preferred_scale(
-		void *data,
-		struct wp_fractional_scale_v1 *wp_fractional_scale,
-		uint32_t scale)
+	void *data, struct wp_fractional_scale_v1 *wp_fractional_scale, uint32_t scale)
 {
 	struct tofi *tofi = data;
 	tofi->window.fractional_scale = scale;
@@ -792,13 +666,11 @@ static const struct wp_fractional_scale_v1_listener dummy_fractional_scale_liste
 };
 
 static void dummy_surface_enter(
-		void *data,
-		struct wl_surface *wl_surface,
-		struct wl_output *wl_output)
+	void *data, struct wl_surface *wl_surface, struct wl_output *wl_output)
 {
 	struct tofi *tofi = data;
 	struct output_list_element *el;
-	wl_list_for_each(el, &tofi->output_list, link) {
+	wl_list_for_each (el, &tofi->output_list, link) {
 		if (el->wl_output == wl_output) {
 			tofi->default_output = el;
 			break;
@@ -807,133 +679,129 @@ static void dummy_surface_enter(
 }
 
 static void dummy_surface_leave(
-		void *data,
-		struct wl_surface *wl_surface,
-		struct wl_output *wl_output)
+	void *data, struct wl_surface *wl_surface, struct wl_output *wl_output)
 {
 	/* Deliberately left blank */
 }
 
 static const struct wl_surface_listener dummy_surface_listener = {
 	.enter = dummy_surface_enter,
-	.leave = dummy_surface_leave
+	.leave = dummy_surface_leave,
 };
-
 
 static void usage(bool err)
 {
-	fprintf(err ? stderr : stdout, "%s",
-"Usage: tofi [options]\n"
-"\n"
-"Basic options:\n"
-"  -h, --help                           Print this message and exit.\n"
-"  -c, --config <path>                  Specify a config file.\n"
-"      --prompt-text <string>           Prompt text.\n"
-"      --width <px|%>                   Width of the window.\n"
-"      --height <px|%>                  Height of the window.\n"
-"      --output <name>                  Name of output to display window on.\n"
-"      --anchor <position>              Location on screen to anchor window.\n"
-"      --horizontal <true|false>        List results horizontally.\n"
-"\n"
-"All options listed in \"man 5 tofi\" are also accpted in the form \"--key=value\".\n"
-	);
+	fprintf(err ? stderr : stdout,
+	        "%s",
+	        "Usage: tofi [options]\n"
+	        "\n"
+	        "Basic options:\n"
+	        "  -h, --help                           Print this message and exit.\n"
+	        "  -c, --config <path>                  Specify a config file.\n"
+	        "      --prompt-text <string>           Prompt text.\n"
+	        "      --width <px|%>                   Width of the window.\n"
+	        "      --height <px|%>                  Height of the window.\n"
+	        "      --output <name>                  Name of output to display window on.\n"
+	        "      --anchor <position>              Location on screen to anchor window.\n"
+	        "      --horizontal <true|false>        List results horizontally.\n"
+	        "\n"
+	        "All options listed in \"man 5 tofi\" are also accpted in the form \"--key=value\".\n");
 }
 
 /* Option parsing with getopt. */
 const struct option long_options[] = {
-	{"help", no_argument, NULL, 'h'},
-	{"config", required_argument, NULL, 'c'},
-	{"include", required_argument, NULL, 0},
-	{"anchor", required_argument, NULL, 0},
-	{"exclusive-zone", required_argument, NULL, 0},
-	{"background-color", required_argument, NULL, 0},
-	{"corner-radius", required_argument, NULL, 0},
-	{"font", required_argument, NULL, 0},
-	{"font-size", required_argument, NULL, 0},
-	{"font-features", required_argument, NULL, 0},
-	{"font-variations", required_argument, NULL, 0},
-	{"num-results", required_argument, NULL, 0},
-	{"selection-color", required_argument, NULL, 0},
-	{"selection-match-color", required_argument, NULL, 0},
-	{"selection-padding", required_argument, NULL, 0},
-	{"selection-background", required_argument, NULL, 0},
-	{"selection-background-padding", required_argument, NULL, 0},
-	{"selection-background-corner-radius", required_argument, NULL, 0},
-	{"outline-width", required_argument, NULL, 0},
-	{"outline-color", required_argument, NULL, 0},
-	{"text-cursor", required_argument, NULL, 0},
-	{"text-cursor-style", required_argument, NULL, 0},
-	{"text-cursor-color", required_argument, NULL, 0},
-	{"text-cursor-background", required_argument, NULL, 0},
-	{"text-cursor-corner-radius", required_argument, NULL, 0},
-	{"text-cursor-thickness", required_argument, NULL, 0},
-	{"prompt-text", required_argument, NULL, 0},
-	{"prompt-padding", required_argument, NULL, 0},
-	{"prompt-color", required_argument, NULL, 0},
-	{"prompt-background", required_argument, NULL, 0},
-	{"prompt-background-padding", required_argument, NULL, 0},
-	{"prompt-background-corner-radius", required_argument, NULL, 0},
-	{"placeholder-text", required_argument, NULL, 0},
-	{"placeholder-color", required_argument, NULL, 0},
-	{"placeholder-background", required_argument, NULL, 0},
-	{"placeholder-background-padding", required_argument, NULL, 0},
-	{"placeholder-background-corner-radius", required_argument, NULL, 0},
-	{"input-color", required_argument, NULL, 0},
-	{"input-background", required_argument, NULL, 0},
-	{"input-background-padding", required_argument, NULL, 0},
-	{"input-background-corner-radius", required_argument, NULL, 0},
-	{"default-result-color", required_argument, NULL, 0},
-	{"default-result-background", required_argument, NULL, 0},
-	{"default-result-background-padding", required_argument, NULL, 0},
-	{"default-result-background-corner-radius", required_argument, NULL, 0},
-	{"alternate-result-color", required_argument, NULL, 0},
-	{"alternate-result-background", required_argument, NULL, 0},
-	{"alternate-result-background-padding", required_argument, NULL, 0},
-	{"alternate-result-background-corner-radius", required_argument, NULL, 0},
-	{"result-spacing", required_argument, NULL, 0},
-	{"min-input-width", required_argument, NULL, 0},
-	{"border-width", required_argument, NULL, 0},
-	{"border-color", required_argument, NULL, 0},
-	{"text-color", required_argument, NULL, 0},
-	{"width", required_argument, NULL, 0},
-	{"height", required_argument, NULL, 0},
-	{"margin-top", required_argument, NULL, 0},
-	{"margin-bottom", required_argument, NULL, 0},
-	{"margin-left", required_argument, NULL, 0},
-	{"margin-right", required_argument, NULL, 0},
-	{"padding-top", required_argument, NULL, 0},
-	{"padding-bottom", required_argument, NULL, 0},
-	{"padding-left", required_argument, NULL, 0},
-	{"padding-right", required_argument, NULL, 0},
-	{"clip-to-padding", required_argument, NULL, 0},
-	{"horizontal", required_argument, NULL, 0},
-	{"hide-cursor", required_argument, NULL, 0},
-	{"history", required_argument, NULL, 0},
-	{"history-file", required_argument, NULL, 0},
-	{"fuzzy-match", required_argument, NULL, 0},
-	{"matching-algorithm", required_argument, NULL, 0},
-	{"require-match", required_argument, NULL, 0},
-	{"auto-accept-single", required_argument, NULL, 0},
-	{"print-index", required_argument, NULL, 0},
-	{"hide-input", required_argument, NULL, 0},
-	{"hidden-character", required_argument, NULL, 0},
-	{"physical-keybindings", required_argument, NULL, 0},
-	{"drun-launch", required_argument, NULL, 0},
-	{"drun-print-exec", required_argument, NULL, 0},
-	{"terminal", required_argument, NULL, 0},
-	{"hint-font", required_argument, NULL, 0},
-	{"multi-instance", required_argument, NULL, 0},
-	{"ascii-input", required_argument, NULL, 0},
-	{"output", required_argument, NULL, 0},
-	{"scale", required_argument, NULL, 0},
-	{"late-keyboard-init", optional_argument, NULL, 'k'},
-	{NULL, 0, NULL, 0}
+	{ "help", no_argument, NULL, 'h' },
+	{ "config", required_argument, NULL, 'c' },
+	{ "include", required_argument, NULL, 0 },
+	{ "anchor", required_argument, NULL, 0 },
+	{ "exclusive-zone", required_argument, NULL, 0 },
+	{ "background-color", required_argument, NULL, 0 },
+	{ "corner-radius", required_argument, NULL, 0 },
+	{ "font", required_argument, NULL, 0 },
+	{ "font-size", required_argument, NULL, 0 },
+	{ "font-features", required_argument, NULL, 0 },
+	{ "font-variations", required_argument, NULL, 0 },
+	{ "num-results", required_argument, NULL, 0 },
+	{ "selection-color", required_argument, NULL, 0 },
+	{ "selection-match-color", required_argument, NULL, 0 },
+	{ "selection-padding", required_argument, NULL, 0 },
+	{ "selection-background", required_argument, NULL, 0 },
+	{ "selection-background-padding", required_argument, NULL, 0 },
+	{ "selection-background-corner-radius", required_argument, NULL, 0 },
+	{ "outline-width", required_argument, NULL, 0 },
+	{ "outline-color", required_argument, NULL, 0 },
+	{ "text-cursor", required_argument, NULL, 0 },
+	{ "text-cursor-style", required_argument, NULL, 0 },
+	{ "text-cursor-color", required_argument, NULL, 0 },
+	{ "text-cursor-background", required_argument, NULL, 0 },
+	{ "text-cursor-corner-radius", required_argument, NULL, 0 },
+	{ "text-cursor-thickness", required_argument, NULL, 0 },
+	{ "prompt-text", required_argument, NULL, 0 },
+	{ "prompt-padding", required_argument, NULL, 0 },
+	{ "prompt-color", required_argument, NULL, 0 },
+	{ "prompt-background", required_argument, NULL, 0 },
+	{ "prompt-background-padding", required_argument, NULL, 0 },
+	{ "prompt-background-corner-radius", required_argument, NULL, 0 },
+	{ "placeholder-text", required_argument, NULL, 0 },
+	{ "placeholder-color", required_argument, NULL, 0 },
+	{ "placeholder-background", required_argument, NULL, 0 },
+	{ "placeholder-background-padding", required_argument, NULL, 0 },
+	{ "placeholder-background-corner-radius", required_argument, NULL, 0 },
+	{ "input-color", required_argument, NULL, 0 },
+	{ "input-background", required_argument, NULL, 0 },
+	{ "input-background-padding", required_argument, NULL, 0 },
+	{ "input-background-corner-radius", required_argument, NULL, 0 },
+	{ "default-result-color", required_argument, NULL, 0 },
+	{ "default-result-background", required_argument, NULL, 0 },
+	{ "default-result-background-padding", required_argument, NULL, 0 },
+	{ "default-result-background-corner-radius", required_argument, NULL, 0 },
+	{ "alternate-result-color", required_argument, NULL, 0 },
+	{ "alternate-result-background", required_argument, NULL, 0 },
+	{ "alternate-result-background-padding", required_argument, NULL, 0 },
+	{ "alternate-result-background-corner-radius", required_argument, NULL, 0 },
+	{ "result-spacing", required_argument, NULL, 0 },
+	{ "min-input-width", required_argument, NULL, 0 },
+	{ "border-width", required_argument, NULL, 0 },
+	{ "border-color", required_argument, NULL, 0 },
+	{ "text-color", required_argument, NULL, 0 },
+	{ "width", required_argument, NULL, 0 },
+	{ "height", required_argument, NULL, 0 },
+	{ "margin-top", required_argument, NULL, 0 },
+	{ "margin-bottom", required_argument, NULL, 0 },
+	{ "margin-left", required_argument, NULL, 0 },
+	{ "margin-right", required_argument, NULL, 0 },
+	{ "padding-top", required_argument, NULL, 0 },
+	{ "padding-bottom", required_argument, NULL, 0 },
+	{ "padding-left", required_argument, NULL, 0 },
+	{ "padding-right", required_argument, NULL, 0 },
+	{ "clip-to-padding", required_argument, NULL, 0 },
+	{ "horizontal", required_argument, NULL, 0 },
+	{ "hide-cursor", required_argument, NULL, 0 },
+	{ "history", required_argument, NULL, 0 },
+	{ "history-file", required_argument, NULL, 0 },
+	{ "fuzzy-match", required_argument, NULL, 0 },
+	{ "matching-algorithm", required_argument, NULL, 0 },
+	{ "require-match", required_argument, NULL, 0 },
+	{ "auto-accept-single", required_argument, NULL, 0 },
+	{ "print-index", required_argument, NULL, 0 },
+	{ "hide-input", required_argument, NULL, 0 },
+	{ "hidden-character", required_argument, NULL, 0 },
+	{ "physical-keybindings", required_argument, NULL, 0 },
+	{ "drun-launch", required_argument, NULL, 0 },
+	{ "drun-print-exec", required_argument, NULL, 0 },
+	{ "terminal", required_argument, NULL, 0 },
+	{ "hint-font", required_argument, NULL, 0 },
+	{ "multi-instance", required_argument, NULL, 0 },
+	{ "ascii-input", required_argument, NULL, 0 },
+	{ "output", required_argument, NULL, 0 },
+	{ "scale", required_argument, NULL, 0 },
+	{ "late-keyboard-init", optional_argument, NULL, 'k' },
+	{ NULL, 0, NULL, 0 }
 };
 const char *short_options = ":hc:";
 
 static void parse_args(struct tofi *tofi, int argc, char *argv[])
 {
-
 	bool load_default_config = true;
 	int option_index = 0;
 
@@ -1052,9 +920,7 @@ static bool do_submit(struct tofi *tofi)
 		}
 	}
 	if (tofi->use_history) {
-		history_add(
-				&entry->history,
-				entry->results.buf[selection].string);
+		history_add(&entry->history, entry->results.buf[selection].string);
 		if (tofi->history_file[0] == 0) {
 			history_save_default_file(&entry->history, entry->mode == TOFI_MODE_DRUN);
 		} else {
@@ -1074,8 +940,8 @@ static void read_clipboard(struct tofi *tofi)
 	if (end_text_length > 0) {
 		end_text = xcalloc(end_text_length, sizeof(*entry->input_utf32));
 		memcpy(end_text,
-				&entry->input_utf32[entry->cursor_position],
-				end_text_length * sizeof(*entry->input_utf32));
+		       &entry->input_utf32[entry->cursor_position],
+		       end_text_length * sizeof(*entry->input_utf32));
 	}
 	/* Buffer for 4 UTF-8 bytes plus a null terminator. */
 	char buffer[5];
@@ -1181,21 +1047,19 @@ int main(int argc, char *argv[])
 				.clip_to_padding = true,
 				.border_width = 12,
 				.outline_width = 4,
-				.background_color = {0.106f, 0.114f, 0.118f, 1.0f},
-				.foreground_color = {1.0f, 1.0f, 1.0f, 1.0f},
-				.border_color = {0.976f, 0.149f, 0.447f, 1.0f},
-				.outline_color = {0.031f, 0.031f, 0.0f, 1.0f},
-				.placeholder_theme.foreground_color = {1.0f, 1.0f, 1.0f, 0.66f},
+				.background_color = { 0.106f, 0.114f, 0.118f, 1.0f },
+				.foreground_color = { 1.0f, 1.0f, 1.0f, 1.0f },
+				.border_color = { 0.976f, 0.149f, 0.447f, 1.0f },
+				.outline_color = { 0.031f, 0.031f, 0.0f, 1.0f },
+				.placeholder_theme.foreground_color = { 1.0f, 1.0f, 1.0f, 0.66f },
 				.placeholder_theme.foreground_specified = true,
-				.selection_theme.foreground_color = {0.976f, 0.149f, 0.447f, 1.0f},
+				.selection_theme.foreground_color = { 0.976f, 0.149f, 0.447f, 1.0f },
 				.selection_theme.foreground_specified = true,
-				.cursor_theme.thickness = 2
-			}
+				.cursor_theme.thickness = 2,
+			},
 		},
-		.anchor =  ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP
-			| ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM
-			| ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT
-			| ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT,
+		.anchor = ZWLR_LAYER_SURFACE_V1_ANCHOR_TOP | ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM
+			| ZWLR_LAYER_SURFACE_V1_ANCHOR_LEFT | ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT,
 		.use_history = true,
 		.require_match = true,
 		.use_scale = true,
@@ -1204,10 +1068,10 @@ int main(int argc, char *argv[])
 	wl_list_init(&tofi.output_list);
 	if (getenv("TERMINAL") != NULL) {
 		snprintf(
-				tofi.default_terminal,
-				N_ELEM(tofi.default_terminal),
-				"%s",
-				getenv("TERMINAL"));
+			tofi.default_terminal,
+			N_ELEM(tofi.default_terminal),
+			"%s",
+			getenv("TERMINAL"));
 	}
 
 	parse_args(&tofi, argc, argv);
@@ -1240,10 +1104,7 @@ int main(int argc, char *argv[])
 			exit(EXIT_FAILURE);
 		}
 	}
-	wl_registry_add_listener(
-			tofi.wl_registry,
-			&wl_registry_listener,
-			&tofi);
+	wl_registry_add_listener(tofi.wl_registry, &wl_registry_listener, &tofi);
 
 	/*
 	 * After this first roundtrip, the only thing that should have happened
@@ -1289,27 +1150,16 @@ int main(int argc, char *argv[])
 		 */
 		log_debug("Determining output.\n");
 		log_indent();
-		struct surface surface = {
-			.width = 1,
-			.height = 1
-		};
-		surface.wl_surface =
-			wl_compositor_create_surface(tofi.wl_compositor);
-		wl_surface_add_listener(
-				surface.wl_surface,
-				&dummy_surface_listener,
-				&tofi);
+		struct surface surface = { .width = 1, .height = 1 };
+		surface.wl_surface = wl_compositor_create_surface(tofi.wl_compositor);
+		wl_surface_add_listener(surface.wl_surface, &dummy_surface_listener, &tofi);
 
 		struct wp_fractional_scale_v1 *wp_fractional_scale = NULL;
 		if (tofi.wp_fractional_scale_manager != NULL) {
-			wp_fractional_scale =
-				wp_fractional_scale_manager_v1_get_fractional_scale(
-						tofi.wp_fractional_scale_manager,
-						surface.wl_surface);
+			wp_fractional_scale = wp_fractional_scale_manager_v1_get_fractional_scale(
+				tofi.wp_fractional_scale_manager, surface.wl_surface);
 			wp_fractional_scale_v1_add_listener(
-					wp_fractional_scale,
-					&dummy_fractional_scale_listener,
-					&tofi);
+				wp_fractional_scale, &dummy_fractional_scale_listener, &tofi);
 		}
 
 		/*
@@ -1319,7 +1169,7 @@ int main(int argc, char *argv[])
 		struct wl_output *wl_output = NULL;
 		if (tofi.target_output_name[0] != '\0') {
 			struct output_list_element *el;
-			wl_list_for_each(el, &tofi.output_list, link) {
+			wl_list_for_each (el, &tofi.output_list, link) {
 				if (!strcmp(tofi.target_output_name, el->name)) {
 					wl_output = el->wl_output;
 					break;
@@ -1329,27 +1179,20 @@ int main(int argc, char *argv[])
 
 		struct zwlr_layer_surface_v1 *zwlr_layer_surface =
 			zwlr_layer_shell_v1_get_layer_surface(
-					tofi.zwlr_layer_shell,
-					surface.wl_surface,
-					wl_output,
-					ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND,
-					"dummy");
+				tofi.zwlr_layer_shell,
+				surface.wl_surface,
+				wl_output,
+				ZWLR_LAYER_SHELL_V1_LAYER_BACKGROUND,
+				"dummy");
 		/*
 		 * Workaround for Hyprland, where if this is not set the dummy
 		 * surface never enters an output for some reason.
 		 */
 		zwlr_layer_surface_v1_set_keyboard_interactivity(
-				zwlr_layer_surface,
-				ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE
-				);
+			zwlr_layer_surface, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE);
 		zwlr_layer_surface_v1_add_listener(
-				zwlr_layer_surface,
-				&dummy_layer_surface_listener,
-				&tofi);
-		zwlr_layer_surface_v1_set_size(
-				zwlr_layer_surface,
-				1,
-				1);
+			zwlr_layer_surface, &dummy_layer_surface_listener, &tofi);
+		zwlr_layer_surface_v1_set_size(zwlr_layer_surface, 1, 1);
 		wl_surface_commit(surface.wl_surface);
 		log_debug("First dummy roundtrip start.\n");
 		log_indent();
@@ -1389,14 +1232,15 @@ int main(int argc, char *argv[])
 			log_debug("Looking for output %s.\n", tofi.target_output_name);
 		} else if (tofi.default_output != NULL) {
 			snprintf(
-					tofi.target_output_name,
-					N_ELEM(tofi.target_output_name),
-					"%s",
-					tofi.default_output->name);
+				tofi.target_output_name,
+				N_ELEM(tofi.target_output_name),
+				"%s",
+				tofi.default_output->name);
 			/* We don't need this anymore. */
 			tofi.default_output = NULL;
 		}
-		wl_list_for_each_reverse_safe(el, tmp, &tofi.output_list, link) {
+		wl_list_for_each_reverse_safe(el, tmp, &tofi.output_list, link)
+		{
 			if (!strcmp(tofi.target_output_name, el->name)) {
 				found_target = true;
 				continue;
@@ -1458,14 +1302,16 @@ int main(int argc, char *argv[])
 		log_indent();
 		tofi.window.entry.mode = TOFI_MODE_RUN;
 		tofi.window.entry.command_buffer = compgen_cached();
-		struct string_ref_vec commands = string_ref_vec_from_buffer(tofi.window.entry.command_buffer);
+		struct string_ref_vec commands = string_ref_vec_from_buffer(
+			tofi.window.entry.command_buffer);
 		if (tofi.use_history) {
 			if (tofi.history_file[0] == 0) {
 				tofi.window.entry.history = history_load_default_file(false);
 			} else {
 				tofi.window.entry.history = history_load(tofi.history_file);
 			}
-			tofi.window.entry.commands = compgen_history_sort(&commands, &tofi.window.entry.history);
+			tofi.window.entry.commands = compgen_history_sort(
+				&commands, &tofi.window.entry.history);
 			string_ref_vec_destroy(&commands);
 		} else {
 			tofi.window.entry.commands = commands;
@@ -1503,7 +1349,8 @@ int main(int argc, char *argv[])
 				tofi.use_history = false;
 			} else {
 				tofi.window.entry.history = history_load(tofi.history_file);
-				string_ref_vec_history_sort(&tofi.window.entry.commands, &tofi.window.entry.history);
+				string_ref_vec_history_sort(
+					&tofi.window.entry.commands, &tofi.window.entry.history);
 			}
 		}
 		log_debug("Result list generated.\n");
@@ -1521,12 +1368,8 @@ int main(int argc, char *argv[])
 	 * layer shell role.
 	 */
 	log_debug("Creating main window surface.\n");
-	tofi.window.surface.wl_surface =
-		wl_compositor_create_surface(tofi.wl_compositor);
-	wl_surface_add_listener(
-			tofi.window.surface.wl_surface,
-			&wl_surface_listener,
-			&tofi);
+	tofi.window.surface.wl_surface = wl_compositor_create_surface(tofi.wl_compositor);
+	wl_surface_add_listener(tofi.window.surface.wl_surface, &wl_surface_listener, &tofi);
 	if (tofi.window.width == 0 || tofi.window.height == 0) {
 		/*
 		 * Workaround for compatibility with legacy behaviour.
@@ -1546,23 +1389,21 @@ int main(int argc, char *argv[])
 		 * scale here.
 		 */
 		log_warning("Width or height set to 0, disabling fractional scaling support.\n");
-		log_warning("If your compositor supports the fractional scale protocol, percentages are preferred.\n");
+		log_warning(
+			"If your compositor supports the fractional scale protocol, percentages are preferred.\n");
 		tofi.window.fractional_scale = 0;
-		wl_surface_set_buffer_scale(
-				tofi.window.surface.wl_surface,
-				tofi.window.scale);
+		wl_surface_set_buffer_scale(tofi.window.surface.wl_surface, tofi.window.scale);
 	} else if (tofi.wp_viewporter == NULL) {
 		/*
 		 * We also could be running on a Wayland compositor which
 		 * doesn't support wp_viewporter, in which case we need to use
 		 * the old scaling method.
 		 */
-		log_warning("Using an outdated compositor, "
-				"fractional scaling will not work properly.\n");
+		log_warning(
+			"Using an outdated compositor, "
+			"fractional scaling will not work properly.\n");
 		tofi.window.fractional_scale = 0;
-		wl_surface_set_buffer_scale(
-				tofi.window.surface.wl_surface,
-				tofi.window.scale);
+		wl_surface_set_buffer_scale(tofi.window.surface.wl_surface, tofi.window.scale);
 	}
 
 	/* Grab the first (and only remaining) output from our list. */
@@ -1574,52 +1415,42 @@ int main(int argc, char *argv[])
 	}
 
 	tofi.window.zwlr_layer_surface = zwlr_layer_shell_v1_get_layer_surface(
-			tofi.zwlr_layer_shell,
-			tofi.window.surface.wl_surface,
-			wl_output,
-			ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY,
-			"launcher");
+		tofi.zwlr_layer_shell,
+		tofi.window.surface.wl_surface,
+		wl_output,
+		ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY,
+		"launcher");
 	zwlr_layer_surface_v1_set_keyboard_interactivity(
-			tofi.window.zwlr_layer_surface,
-			ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE);
+		tofi.window.zwlr_layer_surface,
+		ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE);
 	zwlr_layer_surface_v1_add_listener(
-			tofi.window.zwlr_layer_surface,
-			&zwlr_layer_surface_listener,
-			&tofi);
-	zwlr_layer_surface_v1_set_anchor(
-			tofi.window.zwlr_layer_surface,
-			tofi.anchor);
+		tofi.window.zwlr_layer_surface, &zwlr_layer_surface_listener, &tofi);
+	zwlr_layer_surface_v1_set_anchor(tofi.window.zwlr_layer_surface, tofi.anchor);
 	zwlr_layer_surface_v1_set_exclusive_zone(
-			tofi.window.zwlr_layer_surface,
-			tofi.window.exclusive_zone);
+		tofi.window.zwlr_layer_surface, tofi.window.exclusive_zone);
 	zwlr_layer_surface_v1_set_margin(
-			tofi.window.zwlr_layer_surface,
-			tofi.window.margin_top,
-			tofi.window.margin_right,
-			tofi.window.margin_bottom,
-			tofi.window.margin_left);
+		tofi.window.zwlr_layer_surface,
+		tofi.window.margin_top,
+		tofi.window.margin_right,
+		tofi.window.margin_bottom,
+		tofi.window.margin_left);
 	/*
 	 * No matter whether we're scaling via Cairo or not, we're presenting a
 	 * scaled buffer to Wayland, so scale the window size here if we
 	 * haven't already done so.
 	 */
 	zwlr_layer_surface_v1_set_size(
-			tofi.window.zwlr_layer_surface,
-			tofi.window.width,
-			tofi.window.height);
+		tofi.window.zwlr_layer_surface, tofi.window.width, tofi.window.height);
 
 	/*
 	 * Set up a viewport for our surface, necessary for fractional scaling.
 	 */
 	if (tofi.wp_viewporter != NULL) {
 		tofi.window.wp_viewport = wp_viewporter_get_viewport(
-				tofi.wp_viewporter,
-				tofi.window.surface.wl_surface);
+			tofi.wp_viewporter, tofi.window.surface.wl_surface);
 		if (tofi.window.width > 0 && tofi.window.height > 0) {
 			wp_viewport_set_destination(
-					tofi.window.wp_viewport,
-					tofi.window.width,
-					tofi.window.height);
+				tofi.window.wp_viewport, tofi.window.width, tofi.window.height);
 		}
 	}
 
@@ -1631,12 +1462,8 @@ int main(int argc, char *argv[])
 	 * required for clipboard support.
 	 */
 	tofi.wl_data_device = wl_data_device_manager_get_data_device(
-			tofi.wl_data_device_manager,
-			tofi.wl_seat);
-	wl_data_device_add_listener(
-			tofi.wl_data_device,
-			&wl_data_device_listener,
-			&tofi.clipboard);
+		tofi.wl_data_device_manager, tofi.wl_seat);
+	wl_data_device_add_listener(tofi.wl_data_device, &wl_data_device_listener, &tofi.clipboard);
 
 	/*
 	 * Now that we've done all our Wayland-related setup, we do another
@@ -1648,7 +1475,6 @@ int main(int argc, char *argv[])
 	wl_display_roundtrip(tofi.wl_display);
 	log_unindent();
 	log_debug("Third roundtrip done.\n");
-
 
 	/*
 	 * Create the various structures for our window surface. This needs to
@@ -1688,11 +1514,11 @@ int main(int argc, char *argv[])
 			}
 		}
 		entry_init(
-				&tofi.window.entry,
-				tofi.window.surface.shm_pool_data,
-				tofi.window.surface.width,
-				tofi.window.surface.height,
-				scale);
+			&tofi.window.entry,
+			tofi.window.surface.shm_pool_data,
+			tofi.window.surface.width,
+			tofi.window.surface.height,
+			scale);
 	}
 	log_unindent();
 	log_debug("Renderer initialised.\n");
@@ -1710,11 +1536,9 @@ int main(int argc, char *argv[])
 	 */
 	wl_display_roundtrip(tofi.wl_display);
 	log_debug("Initialising second buffer.\n");
-	memcpy(
-		cairo_image_surface_get_data(tofi.window.entry.cairo[1].surface),
-		cairo_image_surface_get_data(tofi.window.entry.cairo[0].surface),
-		tofi.window.surface.width * tofi.window.surface.height * sizeof(uint32_t)
-	);
+	memcpy(cairo_image_surface_get_data(tofi.window.entry.cairo[1].surface),
+	       cairo_image_surface_get_data(tofi.window.entry.cairo[0].surface),
+	       tofi.window.surface.width * tofi.window.surface.height * sizeof(uint32_t));
 	log_debug("Second buffer initialised.\n");
 
 	/* We've just rendered, so we don't need to do it again right now. */
@@ -1730,10 +1554,10 @@ int main(int argc, char *argv[])
 		}
 		log_debug("Configuring keyboard.\n");
 		struct xkb_keymap *xkb_keymap = xkb_keymap_new_from_string(
-				tofi.xkb_context,
-				tofi.xkb_keymap_string,
-				XKB_KEYMAP_FORMAT_TEXT_V1,
-				XKB_KEYMAP_COMPILE_NO_FLAGS);
+			tofi.xkb_context,
+			tofi.xkb_keymap_string,
+			XKB_KEYMAP_FORMAT_TEXT_V1,
+			XKB_KEYMAP_COMPILE_NO_FLAGS);
 
 		struct xkb_state *xkb_state = xkb_state_new(xkb_keymap);
 		xkb_keymap_unref(tofi.xkb_keymap);
@@ -1751,7 +1575,7 @@ int main(int argc, char *argv[])
 	 * order of the various functions called here.
 	 */
 	while (!tofi.closed) {
-		struct pollfd pollfds[2] = {{0}, {0}};
+		struct pollfd pollfds[2] = { { 0 }, { 0 } };
 		pollfds[0].fd = wl_display_get_fd(tofi.wl_display);
 
 		/* Make sure we're ready to receive events on the main queue. */
@@ -1849,7 +1673,6 @@ int main(int argc, char *argv[])
 				break;
 			}
 		}
-
 	}
 
 	log_debug("Window closed, performing cleanup.\n");
@@ -1883,7 +1706,7 @@ int main(int argc, char *argv[])
 	{
 		struct output_list_element *el;
 		struct output_list_element *tmp;
-		wl_list_for_each_safe(el, tmp, &tofi.output_list, link) {
+		wl_list_for_each_safe (el, tmp, &tofi.output_list, link) {
 			wl_list_remove(&el->link);
 			wl_output_release(el->wl_output);
 			free(el->name);

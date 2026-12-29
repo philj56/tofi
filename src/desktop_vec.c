@@ -1,11 +1,11 @@
-#include <glib.h>
-#include <stdbool.h>
 #include "desktop_vec.h"
-#include "matching.h"
 #include "log.h"
+#include "matching.h"
 #include "string_vec.h"
 #include "unicode.h"
 #include "xmalloc.h"
+#include <glib.h>
+#include <stdbool.h>
 
 static bool match_current_desktop(char * const *desktop_list, gsize length);
 
@@ -20,7 +20,7 @@ struct desktop_vec desktop_vec_create(void)
 	return vec;
 }
 
-void desktop_vec_destroy(struct desktop_vec *restrict vec)
+void desktop_vec_destroy(struct desktop_vec * restrict vec)
 {
 	for (size_t i = 0; i < vec->count; i++) {
 		free(vec->buf[i].id);
@@ -32,11 +32,11 @@ void desktop_vec_destroy(struct desktop_vec *restrict vec)
 }
 
 void desktop_vec_add(
-		struct desktop_vec *restrict vec,
-		const char *restrict id,
-		const char *restrict name,
-		const char *restrict path,
-		const char *restrict keywords)
+	struct desktop_vec * restrict vec,
+	const char * restrict id,
+	const char * restrict name,
+	const char * restrict path,
+	const char * restrict keywords)
 {
 	if (vec->count == vec->size) {
 		vec->size *= 2;
@@ -65,7 +65,7 @@ void desktop_vec_add_file(struct desktop_vec *vec, const char *id, const char *p
 	const char *group = "Desktop Entry";
 
 	if (g_key_file_get_boolean(file, group, "Hidden", NULL)
-			|| g_key_file_get_boolean(file, group, "NoDisplay", NULL)) {
+	    || g_key_file_get_boolean(file, group, "NoDisplay", NULL)) {
 		goto cleanup_file;
 	}
 
@@ -115,29 +115,29 @@ cleanup_file:
 	g_key_file_unref(file);
 }
 
-static int cmpdesktopp(const void *restrict a, const void *restrict b)
+static int cmpdesktopp(const void * restrict a, const void * restrict b)
 {
-	struct desktop_entry *restrict d1 = (struct desktop_entry *)a;
-	struct desktop_entry *restrict d2 = (struct desktop_entry *)b;
+	struct desktop_entry * restrict d1 = (struct desktop_entry *)a;
+	struct desktop_entry * restrict d2 = (struct desktop_entry *)b;
 	return strcmp(d1->name, d2->name);
 }
 
-static int cmpscorep(const void *restrict a, const void *restrict b)
+static int cmpscorep(const void * restrict a, const void * restrict b)
 {
-	struct scored_string *restrict str1 = (struct scored_string *)a;
-	struct scored_string *restrict str2 = (struct scored_string *)b;
+	struct scored_string * restrict str1 = (struct scored_string *)a;
+	struct scored_string * restrict str2 = (struct scored_string *)b;
 
 	int hist_diff = str2->history_score - str1->history_score;
 	int search_diff = str2->search_score - str1->search_score;
 	return hist_diff + search_diff;
 }
 
-void desktop_vec_sort(struct desktop_vec *restrict vec)
+void desktop_vec_sort(struct desktop_vec * restrict vec)
 {
 	qsort(vec->buf, vec->count, sizeof(vec->buf[0]), cmpdesktopp);
 }
 
-struct desktop_entry *desktop_vec_find_sorted(struct desktop_vec *restrict vec, const char *name)
+struct desktop_entry *desktop_vec_find_sorted(struct desktop_vec * restrict vec, const char *name)
 {
 	/*
 	 * Explicitly cast away const-ness, as even though we won't modify the
@@ -148,9 +148,9 @@ struct desktop_entry *desktop_vec_find_sorted(struct desktop_vec *restrict vec, 
 }
 
 struct string_ref_vec desktop_vec_filter(
-		const struct desktop_vec *restrict vec,
-		const char *restrict substr,
-		enum matching_algorithm algorithm)
+	const struct desktop_vec * restrict vec,
+	const char * restrict substr,
+	enum matching_algorithm algorithm)
 {
 	struct string_ref_vec filt = string_ref_vec_create();
 	for (size_t i = 0; i < vec->count; i++) {
@@ -161,23 +161,23 @@ struct string_ref_vec desktop_vec_filter(
 			/* Store the score of the match for later sorting. */
 			filt.buf[filt.count - 1].search_score = search_score;
 			filt.buf[filt.count - 1].history_score = vec->buf[i].history_score;
-		} else {
-			/* If we didn't match the name, check the keywords. */
-			search_score = match_words(algorithm, substr, vec->buf[i].keywords);
-			if (search_score != INT32_MIN) {
-				string_ref_vec_add(&filt, vec->buf[i].name);
-				/*
-				 * Arbitrary score addition to make name
-				 * matches preferred over keyword matches.
-				 */
-				filt.buf[filt.count - 1].search_score = search_score - 20;
-				filt.buf[filt.count - 1].history_score = vec->buf[i].history_score;
-			}
+			continue;
+		}
+		/* If we didn't match the name, check the keywords. */
+		search_score = match_words(algorithm, substr, vec->buf[i].keywords);
+		if (search_score != INT32_MIN) {
+			string_ref_vec_add(&filt, vec->buf[i].name);
+			/*
+			 * Arbitrary score addition to make name
+			 * matches preferred over keyword matches.
+			 */
+			filt.buf[filt.count - 1].search_score = search_score - 20;
+			filt.buf[filt.count - 1].history_score = vec->buf[i].history_score;
 		}
 	}
 	/*
-	 * Sort the results by this search_score. This moves matches at the beginnings
-	 * of words to the front of the result list.
+	 * Sort the results by this search_score. This moves matches at the
+	 * beginnings of words to the front of the result list.
 	 */
 	qsort(filt.buf, filt.count, sizeof(filt.buf[0]), cmpscorep);
 	return filt;
@@ -211,7 +211,7 @@ struct desktop_vec desktop_vec_load(FILE *file)
 	return vec;
 }
 
-void desktop_vec_save(struct desktop_vec *restrict vec, FILE *restrict file)
+void desktop_vec_save(struct desktop_vec * restrict vec, FILE * restrict file)
 {
 	/*
 	 * Using null bytes for field separators is a bit odd, but it makes
@@ -240,18 +240,18 @@ bool match_current_desktop(char * const *desktop_list, gsize length)
 
 	char *saveptr = NULL;
 	char *tmp = xstrdup(xdg_current_desktop);
- 	char *desktop = strtok_r(tmp, ":", &saveptr);
- 	while (desktop != NULL) {
+	char *desktop = strtok_r(tmp, ":", &saveptr);
+	while (desktop != NULL) {
 		string_vec_add(&desktops, desktop);
- 		desktop = strtok_r(NULL, ":", &saveptr);
- 	}
+		desktop = strtok_r(NULL, ":", &saveptr);
+	}
 
 	string_vec_sort(&desktops);
 	for (gsize i = 0; i < length; i++) {
 		if (string_vec_find_sorted(&desktops, desktop_list[i])) {
 			return true;
 		}
- 	}
+	}
 
 	string_vec_destroy(&desktops);
 	free(tmp);
@@ -318,9 +318,9 @@ bool match_current_desktop(char * const *desktop_list, gsize length)
 // 	if (xdg_current_desktop == NULL) {
 // 		return false;
 // 	}
-// 
+//
 // 	struct string_vec desktops = string_vec_create();
-// 
+//
 // 	char *saveptr = NULL;
 // 	char *tmp = xstrdup(xdg_current_desktop);
 //  	char *desktop = strtok_r(tmp, ":", &saveptr);
@@ -329,7 +329,7 @@ bool match_current_desktop(char * const *desktop_list, gsize length)
 //  		desktop = strtok_r(NULL, ":", &saveptr);
 //  	}
 // 	free(tmp);
-// 
+//
 // 	/*
 // 	 * Technically this will fail if the desktop list contains an escaped
 // 	 * \;, but I don't know of any desktops with semicolons in their names.
@@ -344,11 +344,11 @@ bool match_current_desktop(char * const *desktop_list, gsize length)
 //  		desktop = strtok_r(NULL, ";", &saveptr);
 //  	}
 // 	free(tmp);
-// 
+//
 // 	string_vec_destroy(&desktops);
 // 	return false;
 // }
-// 
+//
 // static void desktop_vec_add_file2(struct desktop_vec *desktop, const char *id, const char *path)
 // {
 // 	FILE *file = fopen(path, "rb");
@@ -356,7 +356,7 @@ bool match_current_desktop(char * const *desktop_list, gsize length)
 // 		log_error("Failed to open %s.\n", path);
 // 		return;
 // 	}
-// 
+//
 // 	char *line = NULL;
 // 	size_t len;
 // 	bool found = false;
@@ -370,7 +370,7 @@ bool match_current_desktop(char * const *desktop_list, gsize length)
 // 		log_error("%s: No [Desktop Entry] section found.\n", path);
 // 		goto cleanup_file;
 // 	}
-// 
+//
 // /* Please forgive the macro usage. */
 // #define OPTION(key) (!strncmp(line, (key), strlen((key))))
 // 	char *name = NULL;
@@ -423,9 +423,9 @@ bool match_current_desktop(char * const *desktop_list, gsize length)
 // 		log_error("%s: Malformed name key.\n", path);
 // 		goto cleanup_file;
 // 	}
-// 
+//
 // 	desktop_vec_add(desktop, id, name, path);
-// 
+//
 // cleanup_name:
 // 	free(name);
 // cleanup_file:

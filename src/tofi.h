@@ -1,17 +1,17 @@
 #ifndef TOFI_H
 #define TOFI_H
 
+#include "clipboard.h"
+#include "color.h"
+#include "entry.h"
+#include "fractional-scale-v1.h"
+#include "matching.h"
+#include "surface.h"
+#include "wlr-layer-shell-unstable-v1.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <wayland-client.h>
 #include <xkbcommon/xkbcommon.h>
-#include "clipboard.h"
-#include "color.h"
-#include "entry.h"
-#include "matching.h"
-#include "surface.h"
-#include "wlr-layer-shell-unstable-v1.h"
-#include "fractional-scale-v1.h"
 
 #define MAX_OUTPUT_NAME_LEN 256
 #define MAX_TERMINAL_NAME_LEN 256

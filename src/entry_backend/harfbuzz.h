@@ -1,9 +1,9 @@
 #ifndef ENTRY_BACKEND_HARFBUZZ_H
 #define ENTRY_BACKEND_HARFBUZZ_H
 
-#include <stdbool.h>
 #include <cairo/cairo-ft.h>
 #include <ft2build.h>
+#include <stdbool.h>
 #include FT_FREETYPE_H
 #include <harfbuzz/hb.h>
 

@@ -6,9 +6,7 @@
 
 #define SECOND 1000000000ul
 
-static struct timespec time_diff(
-		struct timespec cur,
-		struct timespec old);
+static struct timespec time_diff(struct timespec cur, struct timespec old);
 
 static int indent = 0;
 
@@ -31,7 +29,7 @@ void log_unindent(void)
 	}
 }
 
-void log_error(const char *const fmt, ...)
+void log_error(const char * const fmt, ...)
 {
 	va_list args;
 	va_start(args, fmt);
@@ -40,7 +38,7 @@ void log_error(const char *const fmt, ...)
 	va_end(args);
 }
 
-void log_warning(const char *const fmt, ...)
+void log_warning(const char * const fmt, ...)
 {
 	va_list args;
 	va_start(args, fmt);
@@ -49,7 +47,7 @@ void log_warning(const char *const fmt, ...)
 	va_end(args);
 }
 
-void log_debug(const char *const fmt, ...)
+void log_debug(const char * const fmt, ...)
 {
 #ifndef DEBUG
 	return;
@@ -70,21 +68,19 @@ void log_debug(const char *const fmt, ...)
 
 	va_list args;
 	va_start(args, fmt);
-	fprintf(
-		stderr,
-		"[%ld.%06ld, %ld.%06ld, %5ld KB][DEBUG]: ",
-		real_time.tv_sec,
-		real_time.tv_nsec / 1000,
-		cpu_time.tv_sec,
-		cpu_time.tv_nsec / 1000,
-		usage.ru_maxrss
-		);
+	fprintf(stderr,
+	        "[%ld.%06ld, %ld.%06ld, %5ld KB][DEBUG]: ",
+	        real_time.tv_sec,
+	        real_time.tv_nsec / 1000,
+	        cpu_time.tv_sec,
+	        cpu_time.tv_nsec / 1000,
+	        usage.ru_maxrss);
 	print_indent(stderr);
 	vfprintf(stderr, fmt, args);
 	va_end(args);
 }
 
-void log_info(const char *const fmt, ...)
+void log_info(const char * const fmt, ...)
 {
 	va_list args;
 	va_start(args, fmt);
@@ -94,7 +90,7 @@ void log_info(const char *const fmt, ...)
 	va_end(args);
 }
 
-void log_append_error(const char *const fmt, ...)
+void log_append_error(const char * const fmt, ...)
 {
 	va_list args;
 	va_start(args, fmt);
@@ -102,7 +98,7 @@ void log_append_error(const char *const fmt, ...)
 	va_end(args);
 }
 
-void log_append_warning(const char *const fmt, ...)
+void log_append_warning(const char * const fmt, ...)
 {
 	va_list args;
 	va_start(args, fmt);
@@ -110,7 +106,7 @@ void log_append_warning(const char *const fmt, ...)
 	va_end(args);
 }
 
-void log_append_debug(const char *const fmt, ...)
+void log_append_debug(const char * const fmt, ...)
 {
 #ifndef DEBUG
 	return;
@@ -121,7 +117,7 @@ void log_append_debug(const char *const fmt, ...)
 	va_end(args);
 }
 
-void log_append_info(const char *const fmt, ...)
+void log_append_info(const char * const fmt, ...)
 {
 	va_list args;
 	va_start(args, fmt);
@@ -129,8 +125,7 @@ void log_append_info(const char *const fmt, ...)
 	va_end(args);
 }
 
-struct timespec time_diff(struct timespec cur,
-		struct timespec old)
+struct timespec time_diff(struct timespec cur, struct timespec old)
 {
 	struct timespec diff;
 	diff.tv_sec = cur.tv_sec - old.tv_sec;

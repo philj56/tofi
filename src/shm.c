@@ -1,9 +1,9 @@
+#include "shm.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <time.h>
 #include <unistd.h>
-#include "shm.h"
 
 /* These two functions aren't used on linux. */
 #ifndef __linux__
@@ -13,7 +13,7 @@ static void randname(char *buf)
 	clock_gettime(CLOCK_REALTIME, &ts);
 	long r = ts.tv_nsec;
 	for (int i = 0; i < 6; ++i) {
-		buf[i] = 'A'+(r&15)+(r&16)*2;
+		buf[i] = 'A' + (r & 15) + (r & 16) * 2;
 		r >>= 5;
 	}
 }

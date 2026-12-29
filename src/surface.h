@@ -1,10 +1,10 @@
 #ifndef SURFACE_H
 #define SURFACE_H
 
+#include "color.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <wayland-client.h>
-#include "color.h"
 
 struct surface {
 	struct wl_surface *wl_surface;
@@ -21,9 +21,7 @@ struct surface {
 	bool redraw;
 };
 
-void surface_init(
-		struct surface *surface,
-		struct wl_shm *wl_shm);
+void surface_init(struct surface *surface, struct wl_shm *wl_shm);
 void surface_destroy(struct surface *surface);
 void surface_draw(struct surface *surface);
 

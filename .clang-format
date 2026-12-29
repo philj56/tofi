@@ -1,0 +1,52 @@
+---
+BasedOnStyle: LLVM
+
+# 8-character tabs
+IndentWidth: 8
+ContinuationIndentWidth: 8
+TabWidth:        8
+UseTab:          AlignWithSpaces
+
+# Other settings
+AlignEscapedNewlines: LeftWithLastLine
+AlignOperands:   Align
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Empty
+BreakAfterOpenBracketBracedList: true
+BreakAfterOpenBracketFunction: true
+BreakAfterOpenBracketIf: true
+BreakAfterOpenBracketLoop: true
+BreakAfterOpenBracketSwitch: true
+BreakAfterReturnType: Automatic
+BreakBeforeBinaryOperators: NonAssignment
+BreakBeforeCloseBracketBracedList: true
+BreakBeforeBraces: Linux
+BreakStringLiterals: false
+ColumnLimit:     100
+Cpp11BracedListStyle: Block
+ForEachMacros:
+  - wl_list_for_each
+  - wl_list_for_each_safe
+IndentCaseLabels: true
+InsertNewlineAtEOF: true
+KeepEmptyLines:
+  AtEndOfFile:     false
+  AtStartOfBlock:  false
+  AtStartOfFile:   false
+MaxEmptyLinesToKeep: 1
+NumericLiteralCase:
+  ExponentLetter:  Lower
+  HexDigit:        Upper
+  Prefix:          Lower
+  Suffix:          Leave
+PackArguments:
+  BinPack:         OnePerLine
+PackParameters:
+  BinPack:         OnePerLine
+PenaltyBreakAssignment: 100
+PenaltyBreakOpenParenthesis: 20
+RemoveEmptyLinesInUnwrappedLines: true
+SpaceAroundPointerQualifiers: Before
+SpaceBeforeCpp11BracedList: true
+...
+

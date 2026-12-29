@@ -1,13 +1,12 @@
-#include <errno.h>
-#include <fcntl.h>
-#include <linux/input-event-codes.h>
-#include <unistd.h>
 #include "input.h"
 #include "log.h"
 #include "nelem.h"
 #include "tofi.h"
 #include "unicode.h"
-
+#include <errno.h>
+#include <fcntl.h>
+#include <linux/input-event-codes.h>
+#include <unistd.h>
 
 static uint32_t keysym_to_key(xkb_keysym_t sym);
 static void add_character(struct tofi *tofi, xkb_keycode_t keycode);
@@ -30,17 +29,11 @@ void input_handle_keypress(struct tofi *tofi, xkb_keycode_t keycode)
 	}
 
 	bool ctrl = xkb_state_mod_name_is_active(
-			tofi->xkb_state,
-			XKB_MOD_NAME_CTRL,
-			XKB_STATE_MODS_EFFECTIVE);
+		tofi->xkb_state, XKB_MOD_NAME_CTRL, XKB_STATE_MODS_EFFECTIVE);
 	bool alt = xkb_state_mod_name_is_active(
-			tofi->xkb_state,
-			XKB_MOD_NAME_ALT,
-			XKB_STATE_MODS_EFFECTIVE);
+		tofi->xkb_state, XKB_MOD_NAME_ALT, XKB_STATE_MODS_EFFECTIVE);
 	bool shift = xkb_state_mod_name_is_active(
-			tofi->xkb_state,
-			XKB_MOD_NAME_SHIFT,
-			XKB_STATE_MODS_EFFECTIVE);
+		tofi->xkb_state, XKB_MOD_NAME_SHIFT, XKB_STATE_MODS_EFFECTIVE);
 
 	uint32_t ch = xkb_state_key_get_utf32(tofi->xkb_state, keycode);
 
@@ -58,6 +51,7 @@ void input_handle_keypress(struct tofi *tofi, xkb_keycode_t keycode)
 	 * Alt does not affect which character is selected, so we have to check
 	 * for it explicitly.
 	 */
+	/* clang-format off */
 	if (utf32_isprint(ch) && !ctrl && !alt) {
 		add_character(tofi, keycode);
 	} else if ((key == KEY_BACKSPACE || key == KEY_W) && ctrl) {
@@ -101,6 +95,7 @@ void input_handle_keypress(struct tofi *tofi, xkb_keycode_t keycode)
 		tofi->submit = true;
 		return;
 	}
+	/* clang-format on */
 
 	if (tofi->auto_accept_single && tofi->window.entry.results.count == 1) {
 		tofi->submit = true;
@@ -183,27 +178,23 @@ void add_character(struct tofi *tofi, xkb_keycode_t keycode)
 	}
 
 	char buf[5]; /* 4 UTF-8 bytes plus null terminator. */
-	int len = xkb_state_key_get_utf8(
-			tofi->xkb_state,
-			keycode,
-			buf,
-			sizeof(buf));
+	int len = xkb_state_key_get_utf8(tofi->xkb_state, keycode, buf, sizeof(buf));
 	if (entry->cursor_position == entry->input_utf32_length) {
 		entry->input_utf32[entry->input_utf32_length] = utf8_to_utf32(buf);
 		entry->input_utf32_length++;
 		entry->input_utf32[entry->input_utf32_length] = U'\0';
-		memcpy(&entry->input_utf8[entry->input_utf8_length],
-				buf,
-				N_ELEM(buf));
+		memcpy(&entry->input_utf8[entry->input_utf8_length], buf, N_ELEM(buf));
 		entry->input_utf8_length += len;
 
 		if (entry->mode == TOFI_MODE_DRUN) {
-			struct string_ref_vec results = desktop_vec_filter(&entry->apps, entry->input_utf8, tofi->matching_algorithm);
+			struct string_ref_vec results = desktop_vec_filter(
+				&entry->apps, entry->input_utf8, tofi->matching_algorithm);
 			string_ref_vec_destroy(&entry->results);
 			entry->results = results;
 		} else {
 			struct string_ref_vec tmp = entry->results;
-			entry->results = string_ref_vec_filter(&entry->results, entry->input_utf8, tofi->matching_algorithm);
+			entry->results = string_ref_vec_filter(
+				&entry->results, entry->input_utf8, tofi->matching_algorithm);
 			string_ref_vec_destroy(&tmp);
 		}
 
@@ -229,16 +220,17 @@ void input_refresh_results(struct tofi *tofi)
 	size_t bytes_written = 0;
 	for (size_t i = 0; i < entry->input_utf32_length; i++) {
 		bytes_written += utf32_to_utf8(
-				entry->input_utf32[i],
-				&entry->input_utf8[bytes_written]);
+			entry->input_utf32[i], &entry->input_utf8[bytes_written]);
 	}
 	entry->input_utf8[bytes_written] = '\0';
 	entry->input_utf8_length = bytes_written;
 	string_ref_vec_destroy(&entry->results);
 	if (entry->mode == TOFI_MODE_DRUN) {
-		entry->results = desktop_vec_filter(&entry->apps, entry->input_utf8, tofi->matching_algorithm);
+		entry->results = desktop_vec_filter(
+			&entry->apps, entry->input_utf8, tofi->matching_algorithm);
 	} else {
-		entry->results = string_ref_vec_filter(&entry->commands, entry->input_utf8, tofi->matching_algorithm);
+		entry->results = string_ref_vec_filter(
+			&entry->commands, entry->input_utf8, tofi->matching_algorithm);
 	}
 
 	reset_selection(tofi);
@@ -260,7 +252,8 @@ void delete_character(struct tofi *tofi)
 		entry->input_utf32_length--;
 		entry->input_utf32[entry->input_utf32_length] = U'\0';
 	} else {
-		for (size_t i = entry->cursor_position - 1; i < entry->input_utf32_length - 1; i++) {
+		for (size_t i = entry->cursor_position - 1; i < entry->input_utf32_length - 1;
+		     i++) {
 			entry->input_utf32[i] = entry->input_utf32[i + 1];
 		}
 		entry->cursor_position--;
@@ -289,7 +282,8 @@ void delete_word(struct tofi *tofi)
 	}
 	uint32_t new_length = entry->input_utf32_length - (entry->cursor_position - new_cursor_pos);
 	for (size_t i = 0; i < new_length; i++) {
-		entry->input_utf32[new_cursor_pos + i] = entry->input_utf32[entry->cursor_position + i];
+		entry->input_utf32[new_cursor_pos + i] =
+			entry->input_utf32[entry->cursor_position + i];
 	}
 	entry->input_utf32_length = new_length;
 	entry->input_utf32[entry->input_utf32_length] = U'\0';
@@ -375,9 +369,7 @@ void previous_cursor_or_result(struct tofi *tofi)
 {
 	struct entry *entry = &tofi->window.entry;
 
-	if (entry->cursor_theme.show
-			&& entry->selection == 0
-			&& entry->cursor_position > 0) {
+	if (entry->cursor_theme.show && entry->selection == 0 && entry->cursor_position > 0) {
 		entry->cursor_position--;
 	} else {
 		select_previous_result(tofi);
@@ -388,8 +380,7 @@ void next_cursor_or_result(struct tofi *tofi)
 {
 	struct entry *entry = &tofi->window.entry;
 
-	if (entry->cursor_theme.show
-			&& entry->cursor_position < entry->input_utf32_length) {
+	if (entry->cursor_theme.show && entry->cursor_position < entry->input_utf32_length) {
 		entry->cursor_position++;
 	} else {
 		select_next_result(tofi);
