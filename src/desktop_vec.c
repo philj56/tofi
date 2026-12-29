@@ -5,7 +5,6 @@
 #include "unicode.h"
 #include "xmalloc.h"
 #include <glib.h>
-#include <stdbool.h>
 
 static bool match_current_desktop(char * const *desktop_list, gsize length);
 

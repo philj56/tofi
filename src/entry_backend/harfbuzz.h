@@ -3,7 +3,6 @@
 
 #include <cairo/cairo-ft.h>
 #include <ft2build.h>
-#include <stdbool.h>
 #include FT_FREETYPE_H
 #include <harfbuzz/hb.h>
 

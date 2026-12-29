@@ -8,7 +8,6 @@
 #include "matching.h"
 #include "surface.h"
 #include "wlr-layer-shell-unstable-v1.h"
-#include <stdbool.h>
 #include <stdint.h>
 #include <wayland-client.h>
 #include <xkbcommon/xkbcommon.h>

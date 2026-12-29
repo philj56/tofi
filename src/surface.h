@@ -2,7 +2,6 @@
 #define SURFACE_H
 
 #include "color.h"
-#include <stdbool.h>
 #include <stdint.h>
 #include <wayland-client.h>
 
