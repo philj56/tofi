@@ -82,6 +82,7 @@ install_symlink(
 add_project_arguments(
   [
     '-pedantic',
+    '-Wno-c2y-extensions',  # Stop clang warning about __COUNTER__
     #'-Wconversion',
     '-Wshadow',
     '-Wno-unused-parameter',
