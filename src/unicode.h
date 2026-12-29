@@ -18,7 +18,7 @@ uint32_t utf32_toupper(uint32_t c);
 uint32_t utf32_tolower(uint32_t c);
 size_t utf32_strlen(const uint32_t *s);
 
-char *utf8_next_char(const char *s);
+const char *utf8_next_char(const char *s);
 char *utf8_prev_char(const char *s);
 char *utf8_strchr(const char *s, uint32_t c);
 char *utf8_strcasechr(const char *s, uint32_t c);

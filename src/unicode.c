@@ -66,7 +66,7 @@ size_t utf32_strlen(const uint32_t *s)
 	return len;
 }
 
-char *utf8_next_char(const char *s)
+const char *utf8_next_char(const char *s)
 {
 	return g_utf8_next_char(s);
 }
