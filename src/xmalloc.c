@@ -1,6 +1,6 @@
 #include "xmalloc.h"
 #include "log.h"
-#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 void *xmalloc(size_t size)

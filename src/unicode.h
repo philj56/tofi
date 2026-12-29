@@ -1,7 +1,7 @@
 #ifndef UNICODE_H
 #define UNICODE_H
 
-#include <glib.h>
+#include <stddef.h>
 #include <stdint.h>
 
 uint8_t utf32_to_utf8(uint32_t c, char *buf);

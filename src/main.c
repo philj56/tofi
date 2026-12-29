@@ -7,7 +7,6 @@
 #include "log.h"
 #include "nelem.h"
 #include "scale.h"
-#include "shm.h"
 #include "string_vec.h"
 #include "tofi.h"
 #include "unicode.h"

@@ -1,7 +1,6 @@
 #ifndef SURFACE_H
 #define SURFACE_H
 
-#include "color.h"
 #include <stdint.h>
 #include <wayland-client.h>
 

@@ -2,6 +2,7 @@
 #define ENTRY_BACKEND_PANGO_H
 
 #include <pango/pangocairo.h>
+#include <stdint.h>
 
 struct entry;
 

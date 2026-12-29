@@ -4,7 +4,6 @@
 #include "mkdirp.h"
 #include "string_vec.h"
 #include "xmalloc.h"
-#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fts.h>

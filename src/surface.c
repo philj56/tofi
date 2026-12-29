@@ -1,7 +1,6 @@
 #include "surface.h"
 #include "log.h"
 #include "shm.h"
-#include <string.h>
 #include <sys/mman.h>
 #include <unistd.h>
 

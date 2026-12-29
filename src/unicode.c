@@ -1,6 +1,6 @@
-#include <string.h>
-
 #include "unicode.h"
+#include <glib.h>
+#include <string.h>
 
 uint8_t utf32_to_utf8(uint32_t c, char *buf)
 {

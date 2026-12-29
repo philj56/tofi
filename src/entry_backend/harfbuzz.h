@@ -5,6 +5,7 @@
 #include <ft2build.h>
 #include FT_FREETYPE_H
 #include <harfbuzz/hb.h>
+#include <stdint.h>
 
 #define MAX_FONT_VARIATIONS 16
 #define MAX_FONT_FEATURES 16

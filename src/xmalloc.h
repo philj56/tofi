@@ -1,7 +1,7 @@
 #ifndef XMALLOC_H
 #define XMALLOC_H
 
-#include <stdlib.h>
+#include <stddef.h>
 
 [[nodiscard("memory leaked")]] [[gnu::malloc]]
 void *xmalloc(size_t size);

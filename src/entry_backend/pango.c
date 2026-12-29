@@ -1,9 +1,9 @@
 #include "../entry.h"
 #include "../log.h"
-#include "../nelem.h"
 #include "../unicode.h"
 #include "../xmalloc.h"
 #include <cairo/cairo.h>
+#include <math.h>
 #include <pango/pango.h>
 #include <pango/pangocairo.h>
 

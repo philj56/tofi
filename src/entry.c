@@ -1,6 +1,5 @@
 #include "entry.h"
 #include "log.h"
-#include "nelem.h"
 #include "scale.h"
 #include <cairo/cairo.h>
 #include <math.h>

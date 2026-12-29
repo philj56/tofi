@@ -1,8 +1,10 @@
+#include "lock.h"
 #include "log.h"
 #include "xmalloc.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/file.h>
 #include <sys/stat.h>

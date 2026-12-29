@@ -1,11 +1,9 @@
-#include <ctype.h>
-#include <stddef.h>
-#include <stdint.h>
-#include <string.h>
-
 #include "matching.h"
 #include "unicode.h"
-#include "xmalloc.h"
+#include <stddef.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 #undef MAX
 #define MAX(a, b) ((a) > (b) ? (a) : (b))

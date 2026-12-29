@@ -3,7 +3,6 @@
 
 #include "desktop_vec.h"
 #include "history.h"
-#include "string_vec.h"
 
 struct desktop_vec drun_generate(void);
 struct desktop_vec drun_generate_cached(void);

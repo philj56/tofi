@@ -1,8 +1,6 @@
 #ifndef COLOR_H
 #define COLOR_H
 
-#include <stdint.h>
-
 struct color {
 	float r;
 	float g;

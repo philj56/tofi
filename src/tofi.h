@@ -2,7 +2,6 @@
 #define TOFI_H
 
 #include "clipboard.h"
-#include "color.h"
 #include "entry.h"
 #include "fractional-scale-v1.h"
 #include "matching.h"

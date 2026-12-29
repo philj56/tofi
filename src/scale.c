@@ -1,3 +1,4 @@
+#include "scale.h"
 #include <math.h>
 #include <stdint.h>
 

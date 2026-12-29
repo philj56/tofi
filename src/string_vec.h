@@ -5,7 +5,6 @@
 #include "matching.h"
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
 
 struct scored_string {
 	char *string;

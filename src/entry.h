@@ -8,9 +8,7 @@
 #include "desktop_vec.h"
 #include "history.h"
 #include "string_vec.h"
-#include "surface.h"
 #include <cairo/cairo.h>
-#include <uchar.h>
 
 #define MAX_INPUT_LENGTH 256
 #define MAX_PROMPT_LENGTH 256

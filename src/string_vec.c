@@ -5,10 +5,8 @@
 #include "xmalloc.h"
 #include <glib.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/mman.h>
 
 static int cmpstringp(const void * restrict a, const void * restrict b)
 {
