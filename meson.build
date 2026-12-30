@@ -5,7 +5,7 @@ project(
   license: 'MIT',
   meson_version: '>=0.61.0',
   default_options: [
-    'c_std=c2x',
+    'c_std=c23',
     'optimization=3',
     'buildtype=debugoptimized',
     'warning_level=3',
