@@ -1,6 +1,6 @@
 tests = [
   'config',
-  'utf8'
+  'matching'
 ]
 
 foreach test_file : tests
