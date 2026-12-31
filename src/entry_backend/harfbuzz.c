@@ -744,10 +744,8 @@ void entry_backend_harfbuzz_update(struct entry *entry)
 				theme = &entry->selection_theme;
 			} else if (index % 2) {
 				theme = &entry->alternate_result_theme;
-				;
 			} else {
 				theme = &entry->default_result_theme;
-				;
 			}
 
 			if (entry->num_results > 0) {

@@ -181,7 +181,6 @@ static void render_input(
 		pango_layout_get_cursor_pos(layout, end_byte_index, &end_pos, NULL);
 		cursor_x = (double)start_pos.x / PANGO_SCALE;
 		cursor_width = (double)(end_pos.x - start_pos.x) / PANGO_SCALE;
-		;
 	}
 
 	cairo_save(cr);
@@ -427,10 +426,8 @@ void entry_backend_pango_update(struct entry *entry)
 				theme = &entry->selection_theme;
 			} else if (index % 2) {
 				theme = &entry->alternate_result_theme;
-				;
 			} else {
 				theme = &entry->default_result_theme;
-				;
 			}
 
 			if (entry->num_results > 0) {

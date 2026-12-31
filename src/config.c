@@ -103,21 +103,25 @@ static struct directional parse_directional(
 /*
  * Function-like macro. Yuck.
  */
-#define PARSE_ERROR_NO_ARGS(filename, lineno, fmt)                 \
-	if ((lineno) > 0) {                                        \
-		log_error("%s: line %zu: ", (filename), (lineno)); \
-		log_append_error((fmt));                           \
-	} else {                                                   \
-		log_error((fmt));                                  \
-	}
+#define PARSE_ERROR_NO_ARGS(filename, lineno, fmt)                         \
+	do {                                                               \
+		if ((lineno) > 0) {                                        \
+			log_error("%s: line %zu: ", (filename), (lineno)); \
+			log_append_error((fmt));                           \
+		} else {                                                   \
+			log_error((fmt));                                  \
+		}                                                          \
+	} while (false)
 
-#define PARSE_ERROR(filename, lineno, fmt, ...)                    \
-	if ((lineno) > 0) {                                        \
-		log_error("%s: line %zu: ", (filename), (lineno)); \
-		log_append_error((fmt), __VA_ARGS__);              \
-	} else {                                                   \
-		log_error((fmt), __VA_ARGS__);                     \
-	}
+#define PARSE_ERROR(filename, lineno, fmt, ...)                            \
+	do {                                                               \
+		if ((lineno) > 0) {                                        \
+			log_error("%s: line %zu: ", (filename), (lineno)); \
+			log_append_error((fmt), __VA_ARGS__);              \
+		} else {                                                   \
+			log_error((fmt), __VA_ARGS__);                     \
+		}                                                          \
+	} while (false)
 
 void config_load(struct tofi *tofi, const char *filename)
 {
@@ -1218,7 +1222,7 @@ struct directional parse_directional(
 				*err = true;
 			}
 			break;
-	};
+	}
 
 	return ret;
 }

@@ -222,7 +222,6 @@ struct desktop_vec drun_generate_cached()
 
 	log_debug("Retrieving application dirs.\n");
 	struct string_vec application_path = get_application_paths();
-	;
 
 	/* The cache exists, so check if it's still in date */
 	bool out_of_date = false;
