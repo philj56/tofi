@@ -3,9 +3,10 @@ project(
   'c',
   version: '0.9.1',
   license: 'MIT',
-  meson_version: '>=0.64.0',
+  license_files: ['LICENSE'],
+  meson_version: '>=1.4.0',
   default_options: [
-    'c_std=c23',
+    'c_std=c23,c2x',
     'optimization=3',
     'buildtype=debugoptimized',
     'warning_level=3',
@@ -82,7 +83,8 @@ install_symlink(
 add_project_arguments(
   [
     '-pedantic',
-    '-Wno-c2y-extensions',  # Stop clang warning about __COUNTER__
+    '-Wno-c2y-extensions',  # Stop clang warning about __COUNTER__.
+    '-Wno-unknown-warning-option',  # Stop old clang warning about the above.
     #'-Wconversion',
     '-Wshadow',
     '-Wno-unused-parameter',
