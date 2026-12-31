@@ -1,11 +1,8 @@
-#include <assert.h>
-#include <locale.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include "config.h"
-#include "tofi.h"
 #include "tap.h"
+#include "tofi.h"
+#include <locale.h>
+#include <stdlib.h>
 
 void is_valid(const char *option, const char *value, const char *message)
 {

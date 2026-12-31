@@ -1,18 +1,24 @@
-#include <assert.h>
-#include <locale.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include "matching.h"
 #include "tap.h"
+#include <assert.h>
+#include <locale.h>
+#include <stdlib.h>
 
-void is_single_match(enum matching_algorithm algorithm, const char *pattern, const char *str, const char *message)
+void is_single_match(
+	enum matching_algorithm algorithm,
+	const char *pattern,
+	const char *str,
+	const char *message)
 {
 	int32_t res = match_words(algorithm, pattern, str);
 	tap_isnt(res, INT32_MIN, message);
 }
 
-void isnt_single_match(enum matching_algorithm algorithm, const char *pattern, const char *str, const char *message)
+void isnt_single_match(
+	enum matching_algorithm algorithm,
+	const char *pattern,
+	const char *str,
+	const char *message)
 {
 	int32_t res = match_words(algorithm, pattern, str);
 	tap_is(res, INT32_MIN, message);
@@ -46,9 +52,11 @@ int main(int argc, char *argv[])
 
 	/* Combining diacritics. */
 	isnt_match("o", "ọ", "Single character with composed diacritic");
-	isnt_single_match(MATCHING_ALGORITHM_NORMAL, "ạ", "aọ", "Decomposed diacritics, character mismatch");
+	isnt_single_match(
+		MATCHING_ALGORITHM_NORMAL, "ạ", "aọ", "Decomposed diacritics, character mismatch");
 	tap_todo("Needs composed character comparison");
-	isnt_single_match(MATCHING_ALGORITHM_FUZZY, "ạ", "aọ", "Decomposed diacritics, character mismatch");
+	isnt_single_match(
+		MATCHING_ALGORITHM_FUZZY, "ạ", "aọ", "Decomposed diacritics, character mismatch");
 
 	tap_plan();
 
