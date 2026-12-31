@@ -10,7 +10,7 @@
 #include "string_vec.h"
 #include "tofi.h"
 #include "unicode.h"
-#include "viewporter.h"
+#include "viewporter-client-protocol.h"
 #include "xmalloc.h"
 #include <assert.h>
 #include <errno.h>

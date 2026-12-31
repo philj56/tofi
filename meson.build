@@ -3,7 +3,7 @@ project(
   'c',
   version: '0.9.1',
   license: 'MIT',
-  meson_version: '>=0.61.0',
+  meson_version: '>=0.64.0',
   default_options: [
     'c_std=c23',
     'optimization=3',
@@ -140,8 +140,6 @@ harfbuzz = dependency('harfbuzz')
 cairo = dependency('cairo')
 pangocairo = dependency('pangocairo')
 wayland_client = dependency('wayland-client')
-wayland_protocols = dependency('wayland-protocols', native: true)
-wayland_scanner_dep = dependency('wayland-scanner', native: true)
 xkbcommon = dependency('xkbcommon')
 glib = dependency('glib-2.0')
 gio_unix = dependency('gio-unix-2.0')
@@ -169,35 +167,21 @@ endif
 
 
 
-# Generate the necessary Wayland headers / sources with wayland-scanner
-wayland_scanner = find_program(
-  wayland_scanner_dep.get_variable(pkgconfig: 'wayland_scanner'),
-  native: true
-)
-
-wayland_protocols_dir = wayland_protocols.get_variable(pkgconfig: 'pkgdatadir')
-
+# Generate the necessary Wayland headers / sources.
+wayland = import('unstable-wayland')
 wl_proto_headers = []
 wl_proto_src = []
 wl_proto_xml = [
-  wayland_protocols_dir + '/stable/xdg-shell/xdg-shell.xml',
-  wayland_protocols_dir + '/stable/viewporter/viewporter.xml',
+  wayland.find_protocol('xdg-shell'),
+  wayland.find_protocol('viewporter'),
+  wayland.find_protocol('fractional-scale', state: 'staging', version: 1),
   'protocols/wlr-layer-shell-unstable-v1.xml',
-  'protocols/fractional-scale-v1.xml'
 ]
 
 foreach proto : wl_proto_xml
-  wl_proto_headers += custom_target(
-    proto.underscorify() + '_client_header',
-    output: '@BASENAME@.h',
-    input: proto,
-    command: [wayland_scanner, 'client-header', '@INPUT@', '@OUTPUT@'])
-
-  wl_proto_src += custom_target(
-    proto.underscorify() + '_private_code',
-    output: '@BASENAME@.c',
-    input: proto,
-    command: [wayland_scanner, 'private-code', '@INPUT@', '@OUTPUT@'])
+  targets = wayland.scan_xml(proto, server: false)
+  wl_proto_headers += targets[1]
+  wl_proto_src += targets[0]
 endforeach
 
 subdir('test')

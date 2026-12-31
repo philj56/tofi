@@ -3,10 +3,10 @@
 
 #include "clipboard.h"
 #include "entry.h"
-#include "fractional-scale-v1.h"
+#include "fractional-scale-v1-client-protocol.h"
 #include "matching.h"
 #include "surface.h"
-#include "wlr-layer-shell-unstable-v1.h"
+#include "wlr-layer-shell-unstable-v1-client-protocol.h"
 #include <stdint.h>
 #include <wayland-client.h>
 #include <xkbcommon/xkbcommon.h>
