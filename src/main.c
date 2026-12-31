@@ -34,12 +34,13 @@
 static const char *mime_type_text_plain = "text/plain";
 static const char *mime_type_text_plain_utf8 = "text/plain;charset=utf-8";
 
+/* uint32_t gives us ~50 days of running time, should be plenty. */
 static uint32_t gettime_ms()
 {
 	struct timespec t;
 	clock_gettime(CLOCK_MONOTONIC, &t);
 
-	uint32_t ms = t.tv_sec * 1000;
+	uint32_t ms = (uint32_t)t.tv_sec * 1000;
 	ms += t.tv_nsec / 1000000;
 	return ms;
 }
@@ -951,7 +952,7 @@ static void read_clipboard(struct tofi *tofi)
 			 * Read input 1 byte at a time. This is slow, but easy,
 			 * and speed of pasting shouldn't really matter.
 			 */
-			int res = read(tofi->clipboard.fd, &buffer[i], 1);
+			ssize_t res = read(tofi->clipboard.fd, &buffer[i], 1);
 			if (res == 0) {
 				eof = true;
 				break;
@@ -1543,21 +1544,23 @@ int main(int argc, char *argv[])
 			log_error("Couldn't create an XKB context.\n");
 			exit(EXIT_FAILURE);
 		}
-		log_debug("Configuring keyboard.\n");
-		struct xkb_keymap *xkb_keymap = xkb_keymap_new_from_string(
-			tofi.xkb_context,
-			tofi.xkb_keymap_string,
-			XKB_KEYMAP_FORMAT_TEXT_V1,
-			XKB_KEYMAP_COMPILE_NO_FLAGS);
+		if (tofi.xkb_keymap_string != NULL) {
+			log_debug("Configuring keyboard.\n");
+			struct xkb_keymap *xkb_keymap = xkb_keymap_new_from_string(
+				tofi.xkb_context,
+				tofi.xkb_keymap_string,
+				XKB_KEYMAP_FORMAT_TEXT_V1,
+				XKB_KEYMAP_COMPILE_NO_FLAGS);
 
-		struct xkb_state *xkb_state = xkb_state_new(xkb_keymap);
-		xkb_keymap_unref(tofi.xkb_keymap);
-		xkb_state_unref(tofi.xkb_state);
-		tofi.xkb_keymap = xkb_keymap;
-		tofi.xkb_state = xkb_state;
-		free(tofi.xkb_keymap_string);
-		tofi.late_keyboard_init = false;
-		log_debug("Keyboard configured.\n");
+			struct xkb_state *xkb_state = xkb_state_new(xkb_keymap);
+			xkb_keymap_unref(tofi.xkb_keymap);
+			xkb_state_unref(tofi.xkb_state);
+			tofi.xkb_keymap = xkb_keymap;
+			tofi.xkb_state = xkb_state;
+			free(tofi.xkb_keymap_string);
+			tofi.late_keyboard_init = false;
+			log_debug("Keyboard configured.\n");
+		}
 	}
 
 	/*
@@ -1588,7 +1591,7 @@ int main(int argc, char *argv[])
 		if (tofi.repeat.active) {
 			int64_t wait = (int64_t)tofi.repeat.next - (int64_t)gettime_ms();
 			if (wait >= 0) {
-				timeout = wait;
+				timeout = (int)MIN(wait, INT_MAX);
 			} else {
 				timeout = 0;
 			}
