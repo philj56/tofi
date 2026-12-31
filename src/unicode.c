@@ -81,7 +81,7 @@ char *utf8_strchr(const char *s, uint32_t c)
 	return g_utf8_strchr(s, -1, c);
 }
 
-char *utf8_strcasechr(const char *s, uint32_t c)
+const char *utf8_strcasechr(const char *s, uint32_t c)
 {
 	c = g_unichar_tolower(c);
 
@@ -92,7 +92,7 @@ char *utf8_strcasechr(const char *s, uint32_t c)
 	if (*p == '\0') {
 		return NULL;
 	}
-	return (char *)p;
+	return p;
 }
 
 size_t utf8_strlen(const char *s)
