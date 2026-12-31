@@ -10,8 +10,25 @@
 
 static int cmpstringp(const void * restrict a, const void * restrict b)
 {
-	struct scored_string * restrict str1 = (struct scored_string *)a;
-	struct scored_string * restrict str2 = (struct scored_string *)b;
+	const struct scored_string * restrict str1 = (const struct scored_string *)a;
+	const struct scored_string * restrict str2 = (const struct scored_string *)b;
+
+	/*
+	 * Ensure any NULL strings are shoved to the end.
+	 */
+	if (str1->string == NULL) {
+		return 1;
+	}
+	if (str2->string == NULL) {
+		return -1;
+	}
+	return strcmp(str1->string, str2->string);
+}
+
+static int cmpstringrefp(const void * restrict a, const void * restrict b)
+{
+	const struct scored_string_ref * restrict str1 = (const struct scored_string_ref *)a;
+	const struct scored_string_ref * restrict str2 = (const struct scored_string_ref *)b;
 
 	/*
 	 * Ensure any NULL strings are shoved to the end.
@@ -27,8 +44,8 @@ static int cmpstringp(const void * restrict a, const void * restrict b)
 
 static int cmpscorep(const void * restrict a, const void * restrict b)
 {
-	struct scored_string * restrict str1 = (struct scored_string *)a;
-	struct scored_string * restrict str2 = (struct scored_string *)b;
+	const struct scored_string * restrict str1 = (const struct scored_string *)a;
+	const struct scored_string * restrict str2 = (const struct scored_string *)b;
 
 	int hist_diff = str2->history_score - str1->history_score;
 	int search_diff = str2->search_score - str1->search_score;
@@ -37,8 +54,8 @@ static int cmpscorep(const void * restrict a, const void * restrict b)
 
 static int cmphistoryp(const void * restrict a, const void * restrict b)
 {
-	struct scored_string * restrict str1 = (struct scored_string *)a;
-	struct scored_string * restrict str2 = (struct scored_string *)b;
+	const struct scored_string * restrict str1 = (const struct scored_string *)a;
+	const struct scored_string * restrict str2 = (const struct scored_string *)b;
 
 	return str2->history_score - str1->history_score;
 }
@@ -167,13 +184,15 @@ void string_vec_uniq(struct string_vec * restrict vec)
 
 struct scored_string *string_vec_find_sorted(struct string_vec * restrict vec, const char *str)
 {
-	return bsearch(&str, vec->buf, vec->count, sizeof(vec->buf[0]), cmpstringp);
+	struct scored_string needle = {(char *)str, 0, 0};
+	return bsearch(&needle, vec->buf, vec->count, sizeof(vec->buf[0]), cmpstringp);
 }
 
 struct scored_string_ref *string_ref_vec_find_sorted(
 	struct string_ref_vec * restrict vec, const char *str)
 {
-	return bsearch(&str, vec->buf, vec->count, sizeof(vec->buf[0]), cmpstringp);
+	struct scored_string_ref needle = {(char *)str, 0, 0};
+	return bsearch(&needle, vec->buf, vec->count, sizeof(vec->buf[0]), cmpstringrefp);
 }
 
 struct string_ref_vec string_ref_vec_filter(
