@@ -223,7 +223,7 @@ void config_load(struct tofi *tofi, const char *filename)
 			char c = '\0';
 			for (char *tmp = line; *tmp != '\0'; tmp++) {
 				c = *tmp;
-				if (!isspace(c)) {
+				if (!isspace((unsigned char)c)) {
 					break;
 				}
 			}
@@ -303,13 +303,13 @@ char *strip(const char *str)
 {
 	size_t start = 0;
 	size_t end = strlen(str);
-	while (start <= end && isspace(str[start])) {
+	while (start <= end && isspace((unsigned char)str[start])) {
 		start++;
 	}
 	if (start == end) {
 		return NULL;
 	}
-	while (end > start && (isspace(str[end]) || str[end] == '\0')) {
+	while (end > start && (isspace((unsigned char)str[end]) || str[end] == '\0')) {
 		end--;
 	}
 	if (end < start) {
