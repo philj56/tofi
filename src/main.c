@@ -15,7 +15,6 @@
 #include <assert.h>
 #include <errno.h>
 #include <getopt.h>
-#include <locale.h>
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1019,12 +1018,6 @@ int main(int argc, char *argv[])
 {
 	/* Call log_debug to initialise the timers we use for perf checking. */
 	log_debug("This is tofi.\n");
-
-	/*
-	 * Set the locale to the user's default, so we can deal with non-ASCII
-	 * characters.
-	 */
-	setlocale(LC_ALL, "");
 
 	/* Default options. */
 	struct tofi tofi = {

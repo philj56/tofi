@@ -1,7 +1,6 @@
 #include "config.h"
 #include "tap.h"
 #include "tofi.h"
-#include <locale.h>
 #include <stdlib.h>
 
 void is_valid(const char *option, const char *value, const char *message)
@@ -20,7 +19,6 @@ void isnt_valid(const char *option, const char *value, const char *message)
 
 int main(int argc, char *argv[])
 {
-	setlocale(LC_ALL, "");
 
 	tap_version(14);
 

@@ -1,7 +1,6 @@
 #include "matching.h"
 #include "tap.h"
 #include <assert.h>
-#include <locale.h>
 #include <stdlib.h>
 
 void is_single_match(
@@ -40,8 +39,6 @@ void isnt_match(const char *pattern, const char *str, const char *message)
 
 int main(int argc, char *argv[])
 {
-	setlocale(LC_ALL, "");
-
 	tap_version(14);
 
 	/* Case insensitivity. */
